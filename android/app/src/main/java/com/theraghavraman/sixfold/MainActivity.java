@@ -58,10 +58,14 @@ public class MainActivity extends Activity {
                 android.graphics.Insets i = insets.getInsets(WindowInsets.Type.systemBars()
                     | WindowInsets.Type.displayCutout());
                 v.setPadding(i.left, i.top, i.right, i.bottom);
+                bars.setBottomHeight(i.bottom);
+                showBars();
                 return WindowInsets.CONSUMED;
             }
             v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
                 insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            bars.setBottomHeight(insets.getSystemWindowInsetBottom());
+            showBars();
             return insets.consumeSystemWindowInsets();
         });
         if (Build.VERSION.SDK_INT >= 29) {
@@ -178,12 +182,17 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void bars(String top, String bottom) {
             int t = Color.parseColor(top), b = Color.parseColor(bottom);
-            runOnUiThread(() -> showBars(t, b));
+            runOnUiThread(() -> {
+                bars.setColours(t, b);
+                showBars();
+            });
         }
     }
 
-    private void showBars(int top, int bottom) {
-        bars.set(top, bottom);
+    /** Matches the bar icons to the colours behind them. Sideways, the navigation bar can sit beside the page. */
+    private void showBars() {
+        int top = bars.top, bottom = bars.bottomHeight > 0 ? bars.bottom : top;
+        if (top == Color.TRANSPARENT) return;       // the page has not loaded yet
         boolean darkTop = Color.luminance(top) > 0.4f, darkBottom = Color.luminance(bottom) > 0.4f;
         if (Build.VERSION.SDK_INT >= 30) {
             WindowInsetsController c = getWindow().getInsetsController();
@@ -198,14 +207,19 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Fills the top half of the window with one colour and the bottom half with another, behind the page. */
+    /** Fills the window behind the page with the top colour, and the strip under the page with the bottom colour. */
     private static class Bars extends Drawable {
         private final Paint paint = new Paint();
-        private int top = Color.TRANSPARENT, bottom = Color.TRANSPARENT;
+        private int top = Color.TRANSPARENT, bottom = Color.TRANSPARENT, bottomHeight = 0;
 
-        void set(int t, int b) {
+        void setColours(int t, int b) {
             top = t;
             bottom = b;
+            invalidateSelf();
+        }
+
+        void setBottomHeight(int height) {
+            bottomHeight = height;
             invalidateSelf();
         }
 
@@ -213,9 +227,9 @@ public class MainActivity extends Activity {
         public void draw(Canvas canvas) {
             Rect r = getBounds();
             paint.setColor(top);
-            canvas.drawRect(r.left, r.top, r.right, r.centerY(), paint);
+            canvas.drawRect(r.left, r.top, r.right, r.bottom - bottomHeight, paint);
             paint.setColor(bottom);
-            canvas.drawRect(r.left, r.centerY(), r.right, r.bottom, paint);
+            canvas.drawRect(r.left, r.bottom - bottomHeight, r.right, r.bottom, paint);
         }
 
         @Override public void setAlpha(int alpha) { }

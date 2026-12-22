@@ -18,7 +18,7 @@
   const soon = () => { if (!waiting) { waiting = true; requestAnimationFrame(paint); } };
   new MutationObserver(soon).observe(app, { childList: true });
   addEventListener('scroll', soon, { passive: true });
-  addEventListener('resize', soon);
+  addEventListener('resize', () => { soon(); setTimeout(soon, 300); });   // again once the turned page has settled
   matchMedia('(prefers-color-scheme:dark)').addEventListener('change', soon);
   paint();
 })();
