@@ -2,7 +2,7 @@
 
 Usage: check.py sixfold.apk [screenshots folder]
 """
-import os, re, subprocess, sys, time
+import atexit, os, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
 
 PKG = 'com.theraghavraman.sixfold'
@@ -79,6 +79,25 @@ def launch():
     shell(f'am start -W -n {PKG}/.MainActivity')
 
 
+def in_front():
+    return PKG in shell('dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"')
+
+
+def leave_app():
+    key('HOME')
+    end = time.time() + 20
+    while in_front():
+        assert time.time() < end, 'the Home button did not leave the app'
+        time.sleep(.2)
+
+
+def save_log():
+    log = adb('logcat', '-d', check=False).decode(errors='replace')
+    with open(f'{SCREENS}/logcat.txt', 'w') as f:
+        f.write(log)
+    return log
+
+
 def open_game(skill, name):
     tap('Games')
     find('All 61 games')
@@ -94,6 +113,7 @@ WIDTH, HEIGHT = (int(v) for v in re.findall(r'(\d+)x(\d+)', shell('wm size'))[-1
 wanted = shell(f'dumpsys package {PKG}')
 assert 'android.permission.INTERNET' not in wanted, 'the app should not ask for internet access'
 shell('logcat -c')
+atexit.register(save_log)                   # kept even when a check fails
 
 launch()
 find('Train six skills', 120)
@@ -112,11 +132,11 @@ tap('Keep playing')
 for _ in range(8):
     tap_at(yes)
 shot('05-true-ink-playing')
-key('HOME')                                 # leaving the app pauses too
-time.sleep(1.5)
-launch()
-find('Keep playing')
-tap('Keep playing')
+for _ in range(3):                          # leaving the app pauses too, even for a moment
+    leave_app()
+    launch()
+    tap('Keep playing')
+    time.sleep(.5)
 for _ in range(12):
     tap_at(yes)
 find('Best run', 120)                       # the result page, once the clock runs out
@@ -158,12 +178,8 @@ tap('Today')
 find('Today’s six')
 key('BACK')                                 # nothing left to go back to, so the app closes
 time.sleep(2)
-top = shell('dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"')
-assert PKG not in top, f'Back on Today should leave the app: {top}'
+assert not in_front(), 'Back on Today should leave the app'
 
-log = adb('logcat', '-d').decode(errors='replace')
-with open(f'{SCREENS}/logcat.txt', 'w') as f:
-    f.write(log)
-bad = [l for l in log.splitlines() if re.search(r'FATAL EXCEPTION|ANR in ' + re.escape(PKG) + r'|CONSOLE.*(Uncaught|Error)', l)]
+bad = [l for l in save_log().splitlines() if re.search(r'FATAL EXCEPTION|ANR in ' + re.escape(PKG) + r'|CONSOLE.*(Uncaught|Error)', l)]
 assert not bad, 'errors in the log:\n' + '\n'.join(bad[:10])
 print('All checks passed, no errors in the log')

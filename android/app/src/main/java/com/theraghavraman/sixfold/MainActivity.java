@@ -169,6 +169,13 @@ public class MainActivity extends Activity {
         });
     }
 
+    /** Pauses a running game at once. The page also pauses when it is hidden, but a quick trip away can end before that. */
+    @Override
+    protected void onPause() {
+        webView.evaluateJavascript("window.Engine && Engine.cur && Engine.cur.pause()", null);
+        super.onPause();
+    }
+
     @Override
     protected void onDestroy() {
         root.removeAllViews();
