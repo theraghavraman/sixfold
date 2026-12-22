@@ -112,6 +112,8 @@ adb('install', '-r', sys.argv[1], timeout=300)
 WIDTH, HEIGHT = (int(v) for v in re.findall(r'(\d+)x(\d+)', shell('wm size'))[-1])
 wanted = shell(f'dumpsys package {PKG}')
 assert 'android.permission.INTERNET' not in wanted, 'the app should not ask for internet access'
+# A slow emulator's home screen can freeze and cover the app with a pop-up. Sixfold's own crashes are read from the log.
+shell('settings put global hide_error_dialogs 1')
 shell('logcat -c')
 atexit.register(save_log)                   # kept even when a check fails
 
