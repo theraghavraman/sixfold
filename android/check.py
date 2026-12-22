@@ -1,0 +1,169 @@
+"""Installs the APK on the running emulator and uses it like a new player would, saving screenshots.
+
+Usage: check.py sixfold.apk [screenshots folder]
+"""
+import os, re, subprocess, sys, time
+import xml.etree.ElementTree as ET
+
+PKG = 'com.theraghavraman.sixfold'
+ADB = os.path.join(os.environ.get('ANDROID_HOME') or os.path.expanduser('~/Library/Android/sdk'), 'platform-tools', 'adb')
+SCREENS = sys.argv[2] if len(sys.argv) > 2 else 'screens'
+os.makedirs(SCREENS, exist_ok=True)
+
+
+def adb(*args, check=True, timeout=120):
+    r = subprocess.run([ADB, '-e', *args], capture_output=True, timeout=timeout)
+    if check and r.returncode:
+        raise SystemExit(f"adb {' '.join(args)}: {r.stderr.decode(errors='replace')}")
+    return r.stdout
+
+
+def shell(cmd):
+    return adb('shell', cmd, check=False).decode(errors='replace')
+
+
+def shot(name):
+    with open(f'{SCREENS}/{name}.png', 'wb') as f:
+        f.write(adb('exec-out', 'screencap', '-p'))
+    print('saw', name, flush=True)
+
+
+def nodes():
+    """Every label on screen with its box. Empty while the screen keeps changing."""
+    shell('rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml')
+    try:
+        root = ET.fromstring(adb('exec-out', 'cat', '/sdcard/ui.xml', check=False))
+    except ET.ParseError:
+        return []
+    out = []
+    for n in root.iter('node'):
+        label = f"{n.get('text') or ''} {n.get('content-desc') or ''}".strip()
+        x1, y1, x2, y2 = (int(v) for v in re.findall(r'-?\d+', n.get('bounds')))
+        if label and x2 - x1 > 4 and y2 - y1 > 4:
+            out.append((label, ((x1 + x2) // 2, (y1 + y2) // 2)))
+    return out
+
+
+def find(text, seconds=45, scroll=False):
+    end, seen = time.time() + seconds, []
+    while time.time() < end:
+        seen = nodes()
+        # An exact label wins, so "Play" is the button and not "Not played yet".
+        for match in (lambda l: l.lower() == text.lower(), lambda l: text.lower() in l.lower()):
+            for label, at in seen:
+                if match(label) and at[1] < HEIGHT * .9 or match(label) and not scroll:
+                    return at
+        for label, at in seen:  # a slow emulator may show "System UI isn't responding"
+            if label == 'Wait':
+                tap_at(at)
+        if scroll:
+            shell(f'input swipe {WIDTH // 2} {HEIGHT * 7 // 10} {WIDTH // 2} {HEIGHT * 4 // 10} 300')
+        time.sleep(.6)
+    shot('failure')
+    raise SystemExit(f'Never saw "{text}". On screen: {[s[0] for s in seen][:40]}')
+
+
+def tap_at(at):
+    shell(f'input tap {at[0]} {at[1]}')
+
+
+def tap(text, **kw):
+    tap_at(find(text, **kw))
+
+
+def key(name):
+    shell(f'input keyevent KEYCODE_{name}')
+
+
+def launch():
+    shell(f'am start -W -n {PKG}/.MainActivity')
+
+
+def open_game(skill, name):
+    tap('Games')
+    find('All 61 games')
+    tap(skill)
+    time.sleep(1.5)
+    tap(name, scroll=True)
+    tap('Play')
+    time.sleep(3.2)
+
+
+adb('install', '-r', sys.argv[1], timeout=300)
+WIDTH, HEIGHT = (int(v) for v in re.findall(r'(\d+)x(\d+)', shell('wm size'))[-1])
+wanted = shell(f'dumpsys package {PKG}')
+assert 'android.permission.INTERNET' not in wanted, 'the app should not ask for internet access'
+shell('logcat -c')
+
+launch()
+find('Train six skills', 120)
+shot('01-welcome')
+tap('Start training', scroll=True)
+find('Your workout is ready')
+shot('02-today')
+
+open_game('Mental agility', 'True Ink')
+shot('03-true-ink')
+key('BACK')                                 # the first Back pauses
+find('Keep playing')
+shot('04-paused')
+yes = find('Yes')                           # the clock is stopped, so the buttons can be found
+tap('Keep playing')
+for _ in range(8):
+    tap_at(yes)
+shot('05-true-ink-playing')
+key('HOME')                                 # leaving the app pauses too
+time.sleep(1.5)
+launch()
+find('Keep playing')
+tap('Keep playing')
+for _ in range(12):
+    tap_at(yes)
+find('Best run', 120)                       # the result page, once the clock runs out
+time.sleep(1.5)
+shot('06-result')
+
+shell(f'am force-stop {PKG}')               # the score must survive a restart
+launch()
+tap('Progress')
+find('Your brain score is')
+shot('07-progress-after-restart')
+
+open_game('Coordination', 'Narrow Boat')
+for x in (3, 7, 3, 6):                      # steer with a finger
+    shell(f'input swipe {WIDTH // 2} {HEIGHT * 7 // 10} {WIDTH * x // 10} {HEIGHT * 7 // 10} 500')
+shot('08-narrow-boat')
+key('BACK')
+find('Leave the game')
+key('BACK')                                 # the second Back leaves the game
+find('All 61 games')
+key('BACK')
+find('Today’s six')
+
+shell('cmd uimode night yes')
+time.sleep(4)
+find('Today’s six')
+shot('09-dark')
+shell('cmd uimode night no')
+time.sleep(3)
+shell('settings put system font_scale 1.3; settings put system accelerometer_rotation 0; settings put system user_rotation 1')
+time.sleep(4)
+shot('10-sideways-large-text')
+shell('settings put system font_scale 1.0; settings put system user_rotation 0')
+time.sleep(3)
+tap('You')
+find('Sound effects')
+shot('11-you')
+tap('Today')
+find('Today’s six')
+key('BACK')                                 # nothing left to go back to, so the app closes
+time.sleep(2)
+top = shell('dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"')
+assert PKG not in top, f'Back on Today should leave the app: {top}'
+
+log = adb('logcat', '-d').decode(errors='replace')
+with open(f'{SCREENS}/logcat.txt', 'w') as f:
+    f.write(log)
+bad = [l for l in log.splitlines() if re.search(r'FATAL EXCEPTION|ANR in ' + re.escape(PKG) + r'|CONSOLE.*(Uncaught|Error)', l)]
+assert not bad, 'errors in the log:\n' + '\n'.join(bad[:10])
+print('All checks passed, no errors in the log')

@@ -1,0 +1,18 @@
+{
+  "name": "sixfold",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A daily brain training app: short games for memory, focus, problem solving, agility, language, emotion and coordination",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node tests/run.js",
+    "boards": "node tests/shots.js all",
+    "pages": "node tests/pages.js",
+    "apk": "npm run build && npm test && android/build-apk.sh"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "jsdom": "^31.3.0",
+    "word-list": "^4.1.0"
+  }
+}

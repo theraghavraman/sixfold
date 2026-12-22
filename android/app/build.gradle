@@ -1,0 +1,60 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The signing key lives outside the project (release.p12 and password.txt). Without it the APK is built unsigned.
+def signingDir = new File(System.getenv("SIXFOLD_SIGNING") ?: "${System.getProperty('user.home')}/Downloads/sixfold-signing")
+def hasKey = new File(signingDir, "release.p12").exists()
+
+// Sixfold.html is the whole web app in one file. It is copied into the APK on every build.
+def webAssets = layout.buildDirectory.dir("generated/webassets")
+def copyWeb = tasks.register("copyWeb", Sync) {
+    from(rootProject.file("../Sixfold.html")) { rename { "index.html" } }
+    from(rootProject.file("../licenses")) { into "licenses" }
+    into webAssets
+}
+
+android {
+    namespace 'com.theraghavraman.sixfold'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.theraghavraman.sixfold'
+        minSdk 26
+        targetSdk 35
+        // Raise this for every APK you hand out: Android refuses to install a lower number over a higher one.
+        versionCode 1
+        versionName new groovy.json.JsonSlurper().parse(rootProject.file("../package.json")).version
+    }
+
+    sourceSets.main.assets.srcDir webAssets
+
+    signingConfigs {
+        release {
+            if (hasKey) {
+                def password = new File(signingDir, "password.txt").text.trim()
+                storeFile new File(signingDir, "release.p12")
+                storeType 'pkcs12'
+                storePassword password
+                keyAlias 'sixfold'
+                keyPassword password
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (hasKey) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+preBuild.dependsOn copyWeb
+// The release lint tasks read the assets too, and Gradle requires that to be declared.
+tasks.configureEach { if (name.toLowerCase().contains('lint')) dependsOn copyWeb }
