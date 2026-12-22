@@ -180,6 +180,7 @@ key('BACK')                                 # nothing left to go back to, so the
 time.sleep(2)
 assert not in_front(), 'Back on Today should leave the app'
 
-bad = [l for l in save_log().splitlines() if re.search(r'FATAL EXCEPTION|ANR in ' + re.escape(PKG) + r'|CONSOLE.*(Uncaught|Error)', l)]
+# "Process:" is the line that names what crashed. Android's own test tools sometimes crash as they close.
+bad = [l for l in save_log().splitlines() if re.search(r'(Process: |ANR in )' + re.escape(PKG) + r'|CONSOLE.*(Uncaught|Error)', l)]
 assert not bad, 'errors in the log:\n' + '\n'.join(bad[:10])
 print('All checks passed, no errors in the log')
