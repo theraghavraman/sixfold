@@ -1,10 +1,11 @@
 const {JSDOM,VirtualConsole}=require('jsdom'),fs=require('fs'),path=require('path');const A=path.join(__dirname,'../source/');
-exports.boot=({db,user,store}={})=>{const errs=[];const vc=new VirtualConsole();vc.on('jsdomError',e=>{if(!/scrollTo/.test(e.message))errs.push(e.stack||e.message)});vc.on('error',e=>errs.push(String(e)));
+exports.boot=({db,user,store,page,app}={})=>{const errs=[];const vc=new VirtualConsole();vc.on('jsdomError',e=>{if(!/scrollTo/.test(e.message))errs.push(e.stack||e.message)});vc.on('error',e=>errs.push(String(e)));
  const html=fs.readFileSync(A+'index.html','utf8').replace(/<script.*?<\/script>/g,'').replace(/<link[^>]*>/g,'');
  const d=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/',virtualConsole:vc,pretendToBeVisual:false});const w=d.window;
  const st=w.setTimeout.bind(w);w.setTimeout=(f,ms)=>st(()=>{try{f()}catch(e){errs.push(e.stack)}},ms/40);w.requestAnimationFrame=()=>0;w.cancelAnimationFrame=()=>{};w.scrollTo=()=>{};
  w.SVGElement.prototype.getBoundingClientRect=()=>({left:0,top:0,width:360,height:440});
  if(store)w.localStorage.setItem('sixfold-v1',JSON.stringify(store));
+ for(const[k,v]of Object.entries(page||{}))w.localStorage.setItem(k,v);if(app)w.SixfoldApp=app;
  if(db)w.claude={use:async n=>n==='db'?db:n==='user'?user:null};
  for(const f of[...fs.readFileSync(A+'index.html','utf8').matchAll(/<script src="([\w-]+)\.js"/g)].map(m=>m[1]))w.eval(fs.readFileSync(A+f+'.js','utf8'));
  return{w,errs,d}};

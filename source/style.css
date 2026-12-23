@@ -1,3 +1,4 @@
+@font-face{font-family:Lexend;font-style:normal;font-weight:100 900;font-display:block;src:url(lexend.woff2) format("woff2")}
 :root{color-scheme:light;--field:#123a42;--field2:#1b4d57;--bg:#fff;--ink:#17292d;--soft:#52666b;--line:#dde5e6;--tile:#eff4f4;--cta:#17292d;--oncta:#fff;--red:#b3270f}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--field:#0f3138;--field2:#1a444d;--bg:#0c1d21;--ink:#eef6f6;--soft:#a5babe;--line:#26424a;--tile:#15303a;--cta:#eef6f6;--oncta:#17292d;--red:#ff9b86}}
 :root[data-theme=dark]{color-scheme:dark;--field:#0f3138;--field2:#1a444d;--bg:#0c1d21;--ink:#eef6f6;--soft:#a5babe;--line:#26424a;--tile:#15303a;--cta:#eef6f6;--oncta:#17292d;--red:#ff9b86}

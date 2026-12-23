@@ -28,6 +28,7 @@ import android.widget.Toast;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -45,6 +46,7 @@ public class MainActivity extends Activity {
     private final Bars bars = new Bars();
     private FrameLayout root;
     private WebView webView;
+    private Saves saves;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -77,6 +79,7 @@ public class MainActivity extends Activity {
             getWindow().setNavigationBarColor(Color.TRANSPARENT);
         }
         warnIfWebViewIsOld();
+        saves = new Saves(new File(getFilesDir(), "save"));
         buildWebView();
     }
 
@@ -101,8 +104,6 @@ public class MainActivity extends Activity {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
-                // The page asks Google Fonts for Lexend; the app answers with its own copy.
-                if ("fonts.googleapis.com".equals(uri.getHost())) return asset("fonts/lexend.css");
                 String path = uri.getPath();
                 return asset(HOST.equals(uri.getHost()) && path != null && path.length() > 1 ? path.substring(1) : "");
             }
@@ -137,8 +138,7 @@ public class MainActivity extends Activity {
     }
 
     private WebResourceResponse asset(String path) {
-        String type = path.endsWith(".html") ? "text/html" : path.endsWith(".css") ? "text/css"
-            : path.endsWith(".woff2") ? "font/woff2" : "application/octet-stream";
+        String type = path.endsWith(".html") ? "text/html" : "application/octet-stream";
         // Always read from the APK, so an app update never shows old files.
         Map<String, String> headers = Collections.singletonMap("Cache-Control", "no-store");
         try {
@@ -193,6 +193,23 @@ public class MainActivity extends Activity {
                 bars.setColours(t, b);
                 showBars();
             });
+        }
+
+        /* Scores and settings, kept in the app's private folder. */
+
+        @JavascriptInterface
+        public String loadText(String name) {
+            return saves.read(name);
+        }
+
+        @JavascriptInterface
+        public boolean saveText(String name, String text) {
+            return saves.write(name, text);
+        }
+
+        @JavascriptInterface
+        public boolean removeText(String name) {
+            return saves.remove(name);
         }
     }
 

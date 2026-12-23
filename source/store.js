@@ -1,5 +1,5 @@
 // What the app remembers. Every number on screen is worked out from the list of finished games, so nothing can drift.
-// It is kept in this browser at once, and in the page's private database for the signed-in player when there is one.
+// It is kept on this device at once, and in the page's private database for the signed-in player when there is one.
 {
 const KEY='sixfold-v1',{G}=Engine,{SIX}=Art,by=id=>G.find(g=>g.id===id);
 const RANKS=['Starter','Learner','Steady','Skilled','Expert','Master','Champion'],STEP=[.35,.5,.65,.8,1,1.2];
@@ -10,8 +10,22 @@ let me={goals:[],setup:false,sound:true,resetAt:0,today:null,at:0},plays=[],save
 const tidy=m=>({...m,goals:(Array.isArray(m.goals)?m.goals:[]).filter(s=>SIX.includes(s)||s==='coordination').slice(0,3),setup:!!m.setup,sound:m.sound!==false,at:+m.at||0,resetAt:m.resetAt<=Date.now()?m.resetAt:0,today:Array.isArray(m.today?.list)?m.today:null});
 const clean=a=>(Array.isArray(a)?a:[]).filter(p=>Array.isArray(p)&&typeof p[0]==='number'&&by(p[1])&&Number.isFinite(p[2]));
 const merge=(a,b)=>{const m=new Map();for(const p of[...a,...b])m.set(p[0]+p[1],p);return[...m.values()].filter(p=>p[0]>me.resetAt).sort((x,y)=>x[0]-y[0])};
-const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify({me,plays}));saved=true}catch{saved=false}};
-try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){me=tidy({...me,...j.me});plays=merge(clean(j.plays),[])}}catch{}
+// ---- saving. In the Android app the main copy is a file in the app's private folder, which a crash cannot leave half written (Saves.java),
+// and the page's own storage has a second one. In a browser the page's storage is the main copy. The copy from the last start is kept as well.
+const disk=window.SixfoldApp?.saveText?window.SixfoldApp:null,FILE={'':'scores','-last':'scores-last','-damaged':'scores-damaged'};
+const page={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,t)=>{try{t==null?localStorage.removeItem(k):localStorage.setItem(k,t);return true}catch{return false}}};
+const copies=n=>[disk&&disk.loadText(FILE[n]),page.get(KEY+n)].filter(Boolean);
+const put=(n,t)=>{let ok=disk&&n&&t!=null||page.set(KEY+n,t);if(!ok&&!n&&!disk){page.set(KEY+'-last',null);ok=page.set(KEY,t)}return disk?(t==null?disk.removeText(FILE[n]):disk.saveText(FILE[n],t)):ok};
+const readable=t=>{try{const j=JSON.parse(t);return j&&typeof j==='object'&&!Array.isArray(j)?j:null}catch{return null}};
+const saveLocal=()=>{saved=put('',JSON.stringify({me,plays}))};
+let trouble=null;   // 'recovered': an earlier copy was used, 'lost': nothing could be read
+// finished games are only ever added, so the scores in every readable copy are put together and the newest settings win
+{const main=copies(''),all=[...main,...copies('-last')].map(readable).filter(Boolean);
+ if(all.length){const m=all.map(j=>tidy({...me,...j.me})).sort((a,b)=>b.at-a.at);me={...m[0],resetAt:Math.max(...m.map(x=>x.resetAt))};plays=merge(all.flatMap(j=>clean(j.plays)),[])}
+ if(main.length&&!main.some(readable)){trouble=all.length?'recovered':'lost';if(!all.length)put('-damaged',main[0])}
+ if(me.setup||plays.length)put('-last',JSON.stringify({me,plays}));
+ if(trouble==='recovered')saveLocal()}   // the damaged copy is replaced at once
+document.addEventListener('visibilitychange',()=>{if(!saved)saveLocal()});   // there may be space again
 // each device writes its own list, so two devices never overwrite each other
 let dev;try{dev=localStorage.getItem(KEY+'-device')}catch{}
 if(!/^[a-z0-9]{6,}$/.test(dev||'')){dev=Math.random().toString(36).slice(2,10).padEnd(8,'0');try{localStorage.setItem(KEY+'-device',dev)}catch{}}
@@ -63,8 +77,8 @@ const extra={
  full:()=>[...SIX,'coordination'].map(s=>Engine.pick(G.filter(g=>g.skill===s)))
 };
 window.Store={RANKS,STEP,by,day,addDays,of,rank,gs,skill,skills,total,days,streak,awards,today,doneToday,swap,extra,setMe,connect,
- get me(){return me},get plays(){return plays},get sync(){return saved||sync==='synced'?sync:'lost'},on:f=>subs.push(f),
+ get me(){return me},get plays(){return plays},get sync(){return saved||sync==='synced'?sync:'lost'},get trouble(){return trouble},on:f=>subs.push(f),
  best:id=>Math.max(0,...of(id).map(p=>p[2])),
  add(id,r){const p=[Date.now(),id,r.score,r.right,r.wrong,r.best,dev];plays.push(p);saveLocal();pushPlays([mk(p[0])]);return p},
- reset(){plays=[];setMe({resetAt:Date.now(),today:null})}};
+ reset(){plays=[];setMe({resetAt:Date.now(),today:null});put('-last',null);put('-damaged',null)}};   // cleared means cleared: no old copy stays
 }

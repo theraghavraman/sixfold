@@ -6,13 +6,19 @@ A daily brain training app. It has 61 short games across seven skills: memory, f
 
 Open `Sixfold.html` in a browser. Everything is in that one file, so there is nothing to install.
 
-Without internet it still works, but the text uses a standard font, because Lexend loads from Google Fonts.
+It needs no internet, and it never contacts any other site: the typeface is inside the file too.
 
 ## Android app
 
 Download `sixfold-<version>.apk` from this repo's Releases page and open it on a phone with Android 8 or later. Android asks once for permission to install apps from outside the Play Store.
 
-Everything is inside the app. It asks for no permissions and never goes online. Your scores stay on the phone, apart from Android's own backup if you have that turned on.
+Everything is inside the app. It asks for no permissions and never goes online.
+
+## Your scores
+
+There is no server. Scores are saved on the phone, in a file only Sixfold can open. The file is written in full before it replaces the old one, so a crash or an empty battery cannot leave half a file, and there are two more copies to fall back on. If a save is damaged, the scores in every readable copy are put together.
+
+Scores are kept out of Google's cloud backup. Moving straight from an old phone to a new one is allowed. Uninstalling the app deletes them, unless "Keep app data" is ticked.
 
 To build a new version:
 
@@ -58,6 +64,7 @@ The Android app is in `android/`. It shows `Sixfold.html` and adds the Back butt
 | Check | What it covers |
 |---|---|
 | build | `Sixfold.html` matches `source/` |
+| save | Restarts, damaged saves, full storage, updating from 1.1.0, clearing everything, and no outside addresses |
 | flow | First visit, the daily workout, extra workouts, ranks, saving, two devices, reset and damaged data |
 | drag | Real finger movements in the games you drag, steer or tap to time |
 | words | The spelling games always deal letters that make plenty of words |
@@ -78,4 +85,4 @@ Scores are saved in the browser you play in. If the app runs as a Claude artifac
 
 ## Credits
 
-The dictionary comes from the npm package [word-list](https://github.com/sindresorhus/word-list) (MIT). The typeface is [Lexend](https://fonts.google.com/specimen/Lexend) (SIL Open Font License), and the Android app carries its own copy. Both licences are in `licenses/`.
+The dictionary comes from the npm package [word-list](https://github.com/sindresorhus/word-list) (MIT). The typeface is [Lexend](https://fonts.google.com/specimen/Lexend) (SIL Open Font License), and a copy is built into the app. Both licences are in `licenses/`.
