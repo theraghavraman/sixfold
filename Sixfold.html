@@ -100,6 +100,12 @@ dl{display:flex;flex-wrap:wrap;gap:12px 32px}dl div{display:flex;flex-direction:
  .bars li{grid-template-columns:108px minmax(0,1fr) 42px;gap:10px;font-size:15px}.spk{width:62px}
  .pre{grid-template-columns:minmax(0,1fr);align-content:start;gap:18px;padding-bottom:24px}.pre .copy{gap:14px}.pre .cta,.pre .ghost{width:100%}.pre #playb{position:sticky;bottom:14px;z-index:1}.art:not(.score){max-height:27vh;width:100%;border-radius:24px}.res .art{width:min(58vw,230px)}.score strong{font-size:40px;padding:12px 18px}.how{font-size:16px}dl{gap:10px 24px}dd{font-size:26px}.meta{justify-self:center}
 }
+/* a phone held sideways: the picture and the words side by side, with the main button beside the title so it is always in reach */
+@media(max-height:620px) and (min-width:560px){
+ .pre{grid-template-columns:38% minmax(0,1fr);align-content:start;align-items:start;gap:16px 32px;padding-bottom:20px}.pre .art:not(.score){max-height:66vh;width:100%}.res .art{width:min(56vh,100%)}
+ .pre .copy{grid-template-columns:minmax(0,1fr) auto;gap:12px 16px}.pre .copy>*{grid-column:1/-1}.pre .copy>h1{grid-area:1/1;align-self:center;font-size:30px}.pre .copy>.cta{grid-area:1/2;position:static;width:auto}.how{font-size:16px;gap:6px}
+}
+@media(max-height:500px) and (min-width:560px) and (max-width:760px){.hero{grid-template-columns:minmax(0,1fr) 40%}.hero>.bloom,.welcome .hero>.bloom{order:0;width:100%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -111,7 +117,7 @@ dl{display:flex;flex-wrap:wrap;gap:12px 32px}dl div{display:flex;flex-direction:
 {
 // key, name, field, deep, light tint, text on the field, petal colour, what it covers
 const SK={
- memory:{n:'Memory',k:'#dc4429',d:'#a32c16',l:'#ffb7a6',on:'#fff',p:'#ff7257',about:'Hold things in mind and bring them back'},
+ memory:{n:'Memory',k:'#d63f25',d:'#a32c16',l:'#ffb7a6',on:'#fff',p:'#ff7257',about:'Hold things in mind and bring them back'},
  focus:{n:'Focus',k:'#0b7f83',d:'#07585c',l:'#9ee9e4',on:'#fff',p:'#35cfc6',about:'Notice what matters and ignore the rest'},
  problem:{n:'Problem solving',k:'#2c5fe3',d:'#1b3fa6',l:'#b5caff',on:'#fff',p:'#6b97ff',about:'Work out the next move'},
  agility:{n:'Mental agility',k:'#fdb827',d:'#cf8a00',l:'#ffe6a8',on:'#17292d',p:'#ffc940',about:'Switch rules without slowing down'},
@@ -339,14 +345,16 @@ function play(g,rank,host,done){
   const s=c.add(`<g transform="translate(334 24)"><g class="spark"><path d="M0 -17L4.500 -4.500L17 0L4.500 4.500L0 17L-4.500 4.500L-17 0L-4.500 -4.500Z" fill="#ffe27a" stroke="${INK}" stroke-width="2.500" stroke-linejoin="round"/></g></g>`,fx).querySelector('.spark');
   times.forEach(t=>c.after(t,()=>{s.classList.add('lit');c.after(800,()=>s.classList.remove('lit'))}))}
  const useSpark=g.spark&&rank>0&&Math.random()<.4;
- function count(n){over.hidden=false;over.innerHTML=`<div class="count">${n||'Go'}</div>`;n?Snd.tick():Snd.go();
-  me.t=setTimeout(()=>{if(cur!==me)return;if(n)count(n-1);else{over.hidden=true;over.innerHTML='';start()}},n?620:380)}
+ let counting=false;
+ function count(n){counting=true;over.hidden=false;over.innerHTML=`<div class="count">${n||'Go'}</div>`;n?Snd.tick():Snd.go();
+  me.t=setTimeout(()=>{if(cur!==me)return;if(n)count(n-1);else{counting=false;over.hidden=true;over.innerHTML='';start()}},n?620:380)}
  function start(){paused=false;last=0;hud();hudTime();g.run(c);if(useSpark)sparks();raf=requestAnimationFrame(loop)}
- function pause(){if(paused||ended)return;paused=true;cancelAnimationFrame(raf);
+ // leaving during the countdown pauses too, and carrying on counts in again
+ function pause(){if(ended||paused&&!counting)return;const early=counting;counting=false;clearTimeout(me.t);paused=true;cancelAnimationFrame(raf);
   over.innerHTML=`<div class="box"><h2>Paused</h2><button class="cta" id="resume">Keep playing</button><button class="ghost" id="again">Start over</button><button class="ghost" id="quit">Leave the game</button></div>`;over.hidden=false;
-  q('#resume').onclick=()=>{over.hidden=true;over.innerHTML='';paused=false;last=0;raf=requestAnimationFrame(loop)};q('#again').onclick=()=>play(g,rank,host,done);q('#quit').onclick=()=>{stop();done(null)};q('#resume').focus()}
+  q('#resume').onclick=()=>{Snd.wake();if(early)return count(3);over.hidden=true;over.innerHTML='';paused=false;last=0;raf=requestAnimationFrame(loop)};q('#again').onclick=()=>play(g,rank,host,done);q('#quit').onclick=()=>{stop();done(null)};q('#resume').focus()}
  q('#pause').onclick=pause;
- const onKey=e=>{if(e.key==='Escape'){paused?q('#resume')?.click():pause();return}if(paused||ended||e.metaKey||e.ctrlKey||e.altKey)return;const f=keys[e.key]||keys[e.key.toLowerCase()]||(/^[a-z]$/i.test(e.key)&&keys.letter);if(f){e.preventDefault();f(e.key.toLowerCase())}};
+ const onKey=e=>{if(e.key==='Escape'){const r=q('#resume');r?r.click():pause();return}if(paused||ended||e.metaKey||e.ctrlKey||e.altKey)return;const f=keys[e.key]||keys[e.key.toLowerCase()]||(/^[a-z]$/i.test(e.key)&&keys.letter);if(f){e.preventDefault();f(e.key.toLowerCase())}};
  const onHide=()=>{if(document.hidden)pause()};
  document.addEventListener('keydown',onKey);document.addEventListener('visibilitychange',onHide);
  const me=cur={c,tick,pause,finish,useSpark,kill(){ended=true;c.off?.();clearTimeout(me.t);cancelAnimationFrame(raf);document.removeEventListener('keydown',onKey);document.removeEventListener('visibilitychange',onHide)}};
@@ -605,11 +613,11 @@ G.push({id:'seven',name:'Letter Rounds',skill:'language',secs:90,target:4500,blu
 
 // word, twin. Easy ones first, harder ones from the middle on. No two lines share a meaning.
 const TW='big large|small tiny|fast quick|begin start|end finish|happy glad|sad unhappy|angry cross|smart clever|scared afraid|shut close|sick ill|gift present|rock stone|shout yell|jump leap|road street|simple easy|loud noisy|quiet silent|rich wealthy|odd strange|wet damp|choose pick|repair fix|build construct|help assist|speak talk|under below|right correct|wrong mistaken|buy purchase|forest woods|kid child|trip journey|tired weary|brave bold|calm peaceful|empty vacant|reply answer|funny amusing|lucky fortunate|famous renowned|enemy foe|hide conceal|show reveal|enough sufficient|copy imitate|old ancient|new novel|wide broad|hurry hasten|thin slender|rude impolite|goal objective|strong robust|weak feeble|boring tedious|careful cautious|eager keen|brief concise|honest candid|stubborn obstinate|generous lavish|clumsy awkward|scatter disperse|shy timid|rare scarce|soothe pacify|puzzle perplex|huge colossal|praise commend|forbid prohibit|gather assemble|hinder impede|expand enlarge|shrink dwindle|vague unclear|vivid striking|lengthen prolong|careless negligent|friendly amiable|proud haughty|greedy avaricious|talkative loquacious|wise sagacious|hardworking diligent|flexible supple|secret covert|harmful detrimental|temporary transient|trustworthy reliable|sharp acute|tasty delicious'.split('|').map(x=>x.split(' '));
-const NEAR=[['big','huge'],['smart','wise'],['quiet','calm'],['small','thin'],['begin','new'],['angry','cross'],['strong','brave'],['rude','cross'],['odd','rare'],['hide','secret'],['right','honest'],['big','wide'],['big','expand'],['small','shrink'],['big','lengthen'],['expand','lengthen'],['careful','shy'],['scared','shy'],['smart','sharp'],['help','repair'],['rich','lucky'],['vivid','odd'],['brief','temporary'],['brief','small'],['thin','small'],['huge','large'],['weak','sick'],['weak','thin'],['weak','tired'],['sharp','eager'],['honest','trustworthy'],['clumsy','odd'],['careless','clumsy'],['proud','rude'],['shy','quiet'],['calm','quiet'],['hurry','fast'],['bold','strong'],['generous','rich'],['wrong','harmful'],['build','gather'],['vivid','sharp'],['fast','brief'],['loud','talkative'],['speak','reply'],['happy','lucky'],['happy','friendly'],['old','wise'],['praise','help'],['sad','tired'],['weak','flexible'],['flexible','thin']];
+const NEAR=[['big','huge'],['smart','wise'],['quiet','calm'],['small','thin'],['begin','new'],['angry','cross'],['strong','brave'],['rude','cross'],['odd','rare'],['hide','secret'],['right','honest'],['big','wide'],['big','expand'],['small','shrink'],['big','lengthen'],['expand','lengthen'],['careful','shy'],['scared','shy'],['smart','sharp'],['help','repair'],['rich','lucky'],['vivid','odd'],['brief','temporary'],['brief','small'],['thin','small'],['huge','large'],['weak','sick'],['weak','thin'],['weak','tired'],['sharp','eager'],['honest','trustworthy'],['clumsy','odd'],['careless','clumsy'],['proud','rude'],['shy','quiet'],['calm','quiet'],['hurry','fast'],['bold','strong'],['generous','rich'],['wrong','harmful'],['build','gather'],['vivid','sharp'],['fast','brief'],['loud','talkative'],['speak','reply'],['happy','lucky'],['happy','friendly'],['old','wise'],['praise','help'],['sad','tired'],['weak','flexible'],['flexible','thin'],['odd','funny'],['odd','new'],['calm','soothe'],['repair','right'],['gift','show'],['choose','gather'],['speak','talkative'],['shout','loud'],['shut','end'],['hinder','forbid'],['tired','boring'],['careful','wise'],['wrong','careless'],['generous','friendly'],['proud','brave']];
 G.push({id:'twins',name:'Word Twins',skill:'language',secs:45,spark:true,target:6000,blurb:'Find the word that means the same',
  how:['Read the word at the top.','Tap the one below that means nearly the same.','Rarer words arrive as you go.'],
  run(c){c.base=70;c.auto=3;let last=[];const near=(a,b)=>NEAR.some(p=>p.includes(a)&&p.includes(b));
-  const deal=()=>{const lo=Math.min(TW.length-40,c.lv*5),pool=TW.slice(lo,lo+40).filter(p=>!last.includes(p[0])),t=pick(pool);last=[t[0],...last].slice(0,24);const fl=Math.random()<.35?1:0,q=t[fl],a=t[1-fl],oth=shuffle(TW.slice(lo,lo+46).filter(p=>p!==t&&!near(p[0],t[0]))).slice(0,3).map(p=>p[R(2)]),op=shuffle([a,...oth]);
+  const deal=()=>{const lo=Math.min(TW.length-40,c.lv*5),pool=TW.slice(lo,lo+40).filter(p=>!last.includes(p[0])),t=pick(pool);last=[t[0],...last].slice(0,24);const fl=Math.random()<.35?1:0,q=t[fl],a=t[1-fl],oth=shuffle(TW.slice(lo,lo+46).filter(p=>p!==t&&!p.some(a=>t.some(b=>near(a,b))))).slice(0,3).map(p=>p[R(2)]),op=shuffle([a,...oth]);
    c.draw(`<g class="in"><rect x="28" y="60" width="304" height="100" rx="26" fill="${c.k.d}"/>${T(180,122,q,q.length>10?33:42,'#ffe27a')}</g>${T(180,38,'Which one means the same?',19,'#fff',600)}`);let open=true;
    const es=op.map((w,i)=>{const e=c.add(tileT(28,184+i*62,304,50,w,'#fff',c.k.d,24));c.tap(e,()=>hit(i),w);return e}),hit=i=>{if(!open)return;open=false;c.ans={};const ok=op[i]===a;es[op.indexOf(a)].querySelector('.face').setAttribute('fill','#ffe27a');ok?c.good(180,172):c.bad(180,172);c.after(ok?170:750,deal)};
    c.keys({1:()=>hit(0),2:()=>hit(1),3:()=>hit(2),4:()=>hit(3)});c.ans={ok:()=>es[op.indexOf(a)],no:()=>es[(op.indexOf(a)+1)%4]}};deal()}});
@@ -964,7 +972,7 @@ G.push({id:'alike',name:'In Other Words',skill:'language',secs:75,target:4500,bl
    c.keys({backspace:()=>{if(sel.length&&open){es[sel.pop()].style.opacity=1;show()}},letter:k=>{const i=l.findIndex((z,j)=>z===k&&!sel.includes(j));if(i>=0)add(i)}});c.ans={spell:()=>{for(const k of a)add(l.findIndex((z,j)=>z===k&&!sel.includes(j)))}}};deal()}});
 
 const OPP='hot cold|big small|up down|day night|open shut|fast slow|happy sad|rich poor|early late|empty full|first last|hard soft|heavy light|high low|inside outside|left right|loud quiet|old new|push pull|rough smooth|safe dangerous|strong weak|tall short|thick thin|true false|wet dry|win lose|wide narrow|buy sell|arrive leave|laugh cry|remember forget|north south|love hate|life death|give take|begin end|brave afraid|clean dirty|cheap dear|deep shallow|float sink|friend enemy|question answer|war peace|sweet sour|straight bent|sharp blunt|public private|victory defeat|ancient modern|expand shrink|increase reduce|import export|accept refuse|major minor|permit forbid|scarce plentiful|humble proud|rigid flexible'.split('|').map(x=>x.split(' '));
-const OCON=[['shut','end'],['big','high'],['big','tall'],['small','short'],['small','low'],['tall','high'],['short','low'],['hard','soft'],['fast','early'],['slow','late'],['last','end'],['first','begin'],['begin','open'],['old','ancient'],['new','modern'],['weak','soft'],['strong','hard'],['rough','smooth'],['thick','wide'],['thin','narrow'],['big','wide'],['sad','cry'],['happy','laugh'],['loud','quiet'],['quiet','peace'],['shrink','reduce'],['expand','increase'],['win','victory'],['lose','defeat'],['dear','rich'],['cheap','poor'],['sweet','sour'],['small','narrow'],['small','thin'],['small','minor'],['big','major'],['soft','smooth'],['heavy','strong'],['light','weak'],['bent','flexible'],['straight','rigid'],['hard','rigid'],['soft','flexible'],['down','low'],['up','high'],['low','deep'],['open','begin'],['arrive','begin'],['leave','end'],['safe','brave'],['afraid','dangerous'],['light','thin'],['heavy','thick'],['light','dark'],['old','new'],['sharp','thin'],['soft','quiet'],['hard','loud'],['remember','forget'],['deep','loud'],['friend','love'],['enemy','hate'],['short','late'],['full','fat'],['sharp','smooth'],['rough','blunt'],['proud','brave'],['humble','quiet'],['take','accept'],['give','accept'],['take','refuse'],['shut','full'],['sink','down'],['float','up'],['high','loud'],['low','quiet'],['right','false'],['right','true']];
+const OCON=[['shut','end'],['big','high'],['big','tall'],['small','short'],['small','low'],['tall','high'],['short','low'],['hard','soft'],['fast','early'],['slow','late'],['last','end'],['first','begin'],['begin','open'],['old','ancient'],['new','modern'],['weak','soft'],['strong','hard'],['rough','smooth'],['thick','wide'],['thin','narrow'],['big','wide'],['sad','cry'],['happy','laugh'],['loud','quiet'],['quiet','peace'],['shrink','reduce'],['expand','increase'],['win','victory'],['lose','defeat'],['dear','rich'],['cheap','poor'],['sweet','sour'],['small','narrow'],['small','thin'],['small','minor'],['big','major'],['soft','smooth'],['heavy','strong'],['light','weak'],['bent','flexible'],['straight','rigid'],['hard','rigid'],['soft','flexible'],['down','low'],['up','high'],['low','deep'],['open','begin'],['arrive','begin'],['leave','end'],['safe','brave'],['afraid','dangerous'],['light','thin'],['heavy','thick'],['light','dark'],['old','new'],['sharp','thin'],['soft','quiet'],['hard','loud'],['remember','forget'],['deep','loud'],['friend','love'],['enemy','hate'],['short','late'],['full','fat'],['sharp','smooth'],['rough','blunt'],['proud','brave'],['humble','quiet'],['take','accept'],['give','accept'],['take','refuse'],['shut','full'],['sink','down'],['float','up'],['high','loud'],['low','quiet'],['right','false'],['right','true'],['open','public'],['permit','accept'],['light','day']];
 const CMP='sun flower|foot ball|rain coat|tooth brush|book shelf|snow man|star fish|pan cake|butter fly|fire wood|note book|sand box|water melon|door bell|key board|lip stick|back pack|cup board|grass hopper|jelly fish|air port|bath room|birth day|earth quake|finger nail|gold smith|hair cut|wind mill|week end|class mate|eye lash|news paper|pop corn|rail way|sea shell|tea spoon|wheel chair|honey moon|straw berry|thunder storm'.split('|').map(x=>x.split(' '));
 G.push({id:'clouds',name:'Cloud Pairs',skill:'language',secs:60,target:8000,blurb:'Bring the words that belong together together',
  how:['The rule is at the top: same, opposite or one word.','Drag a cloud onto its partner, or tap one and then the other.','Pair them all and the sky fills up again.'],
@@ -1197,7 +1205,7 @@ G.push({id:'boat',name:'Narrow Boat',skill:'coordination',secs:45,target:7000,bl
   c.ans={state:()=>({x,to:it.filter(o=>o.g&&o.d>s-20).sort((p,q)=>p.d-q.d)[0],mid:here(s+50)}),steer:v=>x=v}}});
 
 const bee='<ellipse cx="-5" cy="-11" rx="8" ry="7" fill="#fff" opacity=".9" transform="rotate(-20 -5 -11)"/><ellipse cx="7" cy="-11" rx="8" ry="7" fill="#fff" opacity=".9" transform="rotate(20 7 -11)"/><ellipse rx="16" ry="11" fill="#ffd84a"/><path d="M-3 -10.500V10.500M5 -10V10" stroke="#17292d" stroke-width="4.500"/><path d="M15 0L21 0" stroke="#17292d" stroke-width="3" stroke-linecap="round"/><circle cx="-10" cy="-2" r="2" fill="#17292d"/>';
-G.push({id:'basket',name:'Full Basket',skill:'coordination',secs:45,target:7000,blurb:'Catch the apples, dodge the bees',
+G.push({id:'basket',name:'Full Basket',skill:'coordination',secs:45,target:5000,blurb:'Catch the apples, dodge the bees',
  how:['Drag left and right, or use the arrow keys, to move the basket.','Catch every apple before it lands.','Bees sting, so let them pass.'],
  run(c){c.base=60;c.auto=5;const Y=372;let x=180,it=[],sp=300,lastX=180,safe=0;
   c.draw(`<rect x="-400" y="-300" width="1160" height="1240" fill="#bfe9f2"/><path d="M-400 398Q180 376 760 398V940H-400Z" fill="${grass}"/><path d="M-400 412Q180 392 760 412V940H-400Z" fill="${c.k.k}"/><path d="M-400 -300H760V30Q700 66 640 34Q590 72 520 40Q460 74 400 38Q350 70 300 40Q250 74 196 42Q140 74 92 40Q40 70 -10 36Q-70 72 -130 38Q-200 70 -260 36Q-330 68 -400 30Z" fill="#2f8f4e"/><path d="M-400 -300H760V8Q700 42 640 12Q590 48 520 16Q460 48 400 14Q350 46 300 16Q250 48 196 18Q140 48 92 16Q40 46 -10 12Q-70 46 -130 14Q-200 46 -260 12Q-330 42 -400 8Z" fill="${c.k.k}"/><g id="it"></g><g id="bk"></g>`);const ig=c.el.querySelector('#it'),bk=c.el.querySelector('#bk');
@@ -1290,18 +1298,20 @@ const KEY='sixfold-v1',{G}=Engine,{SIX}=Art,by=id=>G.find(g=>g.id===id);
 const RANKS=['Starter','Learner','Steady','Skilled','Expert','Master','Champion'],STEP=[.35,.5,.65,.8,1,1.2];
 const day=(t=Date.now())=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const addDays=(k,n)=>{const[y,m,d]=k.split('-').map(Number);return day(new Date(y,m-1,d+n,12).getTime())};
-let me={goals:[],setup:false,sound:true,resetAt:0,today:null,at:0},plays=[];const subs=[];
-const clean=a=>a.filter(p=>Array.isArray(p)&&typeof p[0]==='number'&&by(p[1])&&Number.isFinite(p[2]));
+let me={goals:[],setup:false,sound:true,resetAt:0,today:null,at:0},plays=[],saved=true;const subs=[];
+// a damaged save should cost as little as possible, so anything unreadable goes back to its default
+const tidy=m=>({...m,goals:(Array.isArray(m.goals)?m.goals:[]).filter(s=>SIX.includes(s)||s==='coordination').slice(0,3),setup:!!m.setup,sound:m.sound!==false,at:+m.at||0,resetAt:m.resetAt<=Date.now()?m.resetAt:0,today:Array.isArray(m.today?.list)?m.today:null});
+const clean=a=>(Array.isArray(a)?a:[]).filter(p=>Array.isArray(p)&&typeof p[0]==='number'&&by(p[1])&&Number.isFinite(p[2]));
 const merge=(a,b)=>{const m=new Map();for(const p of[...a,...b])m.set(p[0]+p[1],p);return[...m.values()].filter(p=>p[0]>me.resetAt).sort((x,y)=>x[0]-y[0])};
-const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify({me,plays}))}catch{}};
-try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){me={...me,...j.me};plays=merge(clean(j.plays||[]),[])}}catch{}
+const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify({me,plays}));saved=true}catch{saved=false}};
+try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){me=tidy({...me,...j.me});plays=merge(clean(j.plays),[])}}catch{}
 // each device writes its own list, so two devices never overwrite each other
 let dev;try{dev=localStorage.getItem(KEY+'-device')}catch{}
 if(!/^[a-z0-9]{6,}$/.test(dev||'')){dev=Math.random().toString(36).slice(2,10).padEnd(8,'0');try{localStorage.setItem(KEY+'-device',dev)}catch{}}
 let sync='local',db=null,uid=null,q=Promise.resolve();
 const tell=()=>subs.forEach(f=>f());
 const mk=t=>'plays-'+day(t).slice(0,7),ref=n=>db.collection('data/users/'+uid).doc(n);
-const takeMe=d=>{if(d&&(d.at>me.at||(d.setup&&!me.setup)))me={...me,...d};else if(d&&d.resetAt>me.resetAt)me.resetAt=d.resetAt};
+const takeMe=d=>{if(d&&(d.at>me.at||(d.setup&&!me.setup)))me=tidy({...me,...d});else if(d&&d.resetAt>me.resetAt)me.resetAt=d.resetAt};
 const once=async f=>{try{return await f()}catch(e){if(e?.code!=='unavailable')throw e;await new Promise(r=>setTimeout(r,400+Math.random()*600));return f()}};
 // one write at a time, and always onto a fresh copy of what is stored
 const pushPlays=months=>{if(!db)return;q=q.then(async()=>{for(const m of months){const r=ref(m+'-'+dev),s=await once(()=>r.get());if(s.metadata?.fromCache)throw{code:'unavailable'};const had=s.exists?clean(s.data().plays?.map(x=>JSON.parse(x))||[]):[],all=merge(had,plays.filter(p=>mk(p[0])===m&&p[6]===dev));if(all.length!==had.length||all.some((p,i)=>p[0]!==had[i][0]))await once(()=>r.set({plays:all.map(p=>JSON.stringify(p))}))}sync='synced';tell()}).catch(()=>{sync='failed';tell()})};
@@ -1314,7 +1324,9 @@ async function connect(){try{const[d,u]=await Promise.all([window.claude?.use?.(
   if(n)pushPlays([...new Set(plays.filter(p=>p[6]===dev).map(p=>mk(p[0])))]);if(!mine&&me.setup)pushMe()}catch{sync=db?'failed':'local';tell()}}
 
 // ---- numbers. A play is [time, game, score, right, wrong, best run, device]
-const of=(id,till=Infinity)=>plays.filter(p=>p[1]===id&&p[0]<till);
+// plays sorted by game once, so a long history stays quick
+let index=null,from=null,size=0;const byGame=()=>{if(from!==plays||size!==plays.length){index=new Map();for(const p of plays){const a=index.get(p[1]);a?a.push(p):index.set(p[1],[p])}from=plays;size=plays.length}return index};
+const of=(id,till=Infinity)=>(byGame().get(id)||[]).filter(p=>p[0]<till);
 // ranks only go up: beat the next mark twice in a row
 const rank=(id,till)=>{let r=0,once=false;const t=by(id).target;for(const p of of(id,till)){if(r>=6)break;if(p[2]>=t*STEP[r]){if(once){r++;once=false}else once=true}else once=false}return{r,once,next:r<6?Math.round(t*STEP[r]/50)*50:null}};
 // a game's score out of 1,000 leans on the last five plays, newest most
@@ -1330,10 +1342,10 @@ const awards=id=>{const a=of(id);return[{t:'10 right in a row',ok:a.some(p=>p[5]
 
 // ---- the daily workout: six games, more from the skills the player chose
 const seeded=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return(h>>>0)/4294967296}};
-const build=k=>{const r=seeded(k+'six'),mix=a=>a.map(v=>[r(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]),goals=me.goals.filter(s=>SIX.includes(s)||s==='coordination'),slots=[...goals];if(goals.length)slots.push(mix(goals)[0]);for(const s of mix(SIX.filter(s=>!goals.includes(s))))if(slots.length<6)slots.push(s);for(const s of mix(goals))if(slots.length<6)slots.push(s);
+const build=k=>{const r=seeded(k+'six'),mix=a=>a.map(v=>[r(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]),goals=me.goals,slots=[...goals];if(goals.length)slots.push(mix(goals)[0]);for(const s of mix([...SIX,'coordination'].filter(s=>!goals.includes(s))))if(slots.length<6)slots.push(s);for(const s of mix(goals))if(slots.length<6)slots.push(s);
  const y=addDays(k,-1),used=new Set(),seen=id=>of(id).some(p=>day(p[0])===y);
  return mix(slots).map(s=>{const o=mix(G.filter(g=>g.skill===s&&!used.has(g.id))),g=o.find(g=>!seen(g.id))||o[0]||mix(G.filter(g=>!used.has(g.id)))[0];used.add(g.id);return g.id})};
-const today=()=>{const k=day();if(me.today?.d!==k)me.today={d:k,list:build(k)};me.today.list=me.today.list.filter(by);return me.today.list};
+const today=()=>{const k=day();if(me.today?.d!==k)me.today={d:k,list:build(k)};const l=[...new Set(me.today.list)].filter(by);me.today.list=l.length<6?[...l,...build(k).filter(x=>!l.includes(x))].slice(0,6):l;return me.today.list};
 const doneToday=id=>{const k=day(),a=of(id).filter(p=>day(p[0])===k);return a.length?Math.max(...a.map(p=>p[2])):null};
 const swap=i=>{const l=[...today()],g=by(l[i]),o=G.filter(x=>x.skill===g.skill&&!l.includes(x.id)&&doneToday(x.id)==null);if(!o.length)return false;const all=G.filter(x=>x.skill===g.skill),at=all.indexOf(g);l[i]=[...all.slice(at+1),...all.slice(0,at)].find(x=>o.includes(x)).id;setMe({today:{d:day(),list:l}});return true};
 const extra={
@@ -1344,7 +1356,7 @@ const extra={
  full:()=>[...SIX,'coordination'].map(s=>Engine.pick(G.filter(g=>g.skill===s)))
 };
 window.Store={RANKS,STEP,by,day,addDays,of,rank,gs,skill,skills,total,days,streak,awards,today,doneToday,swap,extra,setMe,connect,
- get me(){return me},get plays(){return plays},get sync(){return sync},on:f=>subs.push(f),
+ get me(){return me},get plays(){return plays},get sync(){return saved||sync==='synced'?sync:'lost'},on:f=>subs.push(f),
  best:id=>Math.max(0,...of(id).map(p=>p[2])),
  add(id,r){const p=[Date.now(),id,r.score,r.right,r.wrong,r.best,dev];plays.push(p);saveLocal();pushPlays([mk(p[0])]);return p},
  reset(){plays=[];setMe({resetAt:Date.now(),today:null})}};
@@ -1364,6 +1376,8 @@ let view='today',q=null,arg=null,res=null;      // q: {list, i, name} while a wo
 const shell=b=>`<div class="shell"><header><button class="brand" data-go="today" aria-label="Sixfold, today">${logo}<span>Sixfold</span></button><nav aria-label="Main">${[['today','Today'],['games','Games'],['progress','Progress'],['you','You']].map(([k,t])=>`<button data-go="${k}" ${view===k?'aria-current="page"':''}>${ic(k)}<span>${t}</span></button>`).join('')}</nav></header><main>${b}</main></div>`;
 const tile=(g,i,{done=null,sw=false,next=false}={})=>`<li class="row ${done!=null?'dn':''} ${next?'next':''}" style="${vars(g.skill)}"><button class="open" data-start="${i}"><span class="pic">${SCENE[g.id]()}</span><span class="tx"><b>${g.name}</b><span>${SK[g.skill].n}</span></span>${done!=null?`<span class="sc">${ic('tick')}${nf(done)}</span>`:''}</button>${sw&&done==null?`<button class="rnd sw" data-swap="${i}" aria-label="Swap ${g.name} for another game" title="Swap this game">${ic('swap')}</button>`:''}</li>`;
 
+// shown wherever a score would normally be safe
+const here=window.SixfoldApp?'phone':'browser',lost=`This ${here} is not saving your scores, so they will be gone when you close Sixfold. ${window.SixfoldApp?'Free up some space':'Leave private browsing or free up some space'} to keep them.`;
 const V={
  welcome:()=>`<div class="welcome"><div class="mark">${logo}<span>Sixfold</span></div><div class="hero">
   <div class="copy"><h1>Train six skills in ten minutes a day</h1><p>Short games for memory, focus, problem solving, agility, language and emotion. Each one you play grows its petal.</p></div>${bloom({memory:820,focus:560,problem:690,agility:900,language:480,emotion:740},null,{cls:'demo'}).replace('>New<','><')}</div>
@@ -1383,7 +1397,7 @@ const V={
  you:()=>shell(`<section class="sheet top"><h1>You</h1><h2>What you want to work on</h2><p>Up to three. A change shows in tomorrow’s workout.</p>${goals()}
   <h2>Sound</h2><button class="sw-row" role="switch" aria-checked="${S.me.sound}" data-act="sound"><span>Sound effects</span><i></i></button>
   <h2>Ranks</h2><p>Every game has seven ranks. Beat a game’s next mark twice in a row to move up. A bad day never takes a rank away.</p><ol class="ranks">${S.RANKS.map((r,i)=>`<li>${badge(i)}<b>${r}</b><span>${(n=>n+(n===1?' game':' games'))(G.filter(g=>S.of(g.id).length&&S.rank(g.id).r===i).length)}</span></li>`).join('')}</ol>
-  <h2>Your data</h2><p id="sync">${{local:`Your scores are saved ${window.SixfoldApp?'on this phone':'in this browser'}.`,loading:'Loading your saved scores.',synced:'Your scores are saved to your account on this page, so they follow you between devices.',failed:'Your scores are saved in this browser. They could not reach your account just now.'}[S.sync]}</p><div id="rs"><button class="ghost" data-act="ask">Reset my progress</button></div></section>`),
+  <h2>Your data</h2><p id="sync">${{lost,local:`Your scores are saved ${window.SixfoldApp?'on this phone':'in this browser'}.`,loading:'Loading your saved scores.',synced:'Your scores are saved to your account on this page, so they follow you between devices.',failed:'Your scores are saved in this browser. They could not reach your account just now.'}[S.sync]}</p><div id="rs"><button class="ghost" data-act="ask">Reset my progress</button></div></section>`),
  pre:()=>{const g=S.by(arg),r=S.rank(g.id),b=S.best(g.id);return `<div class="page" style="${vars(g.skill)}"><div class="topbar"><button class="rnd" data-act="leave" aria-label="Back">${ic('back')}</button><span>${q?`${q.name}, game ${q.i+1} of ${q.list.length}`:SK[g.skill].n}</span></div>
   <div class="pre"><div class="art">${SCENE[g.id]()}</div><div class="copy"><h1>${g.name}</h1><ol class="how">${g.how.map(h=>`<li>${h}</li>`).join('')}</ol>
   <div class="rk"><div>${badge(r.r)}<b>${S.RANKS[r.r]}</b></div><span>${r.next?`Score ${nf(r.next)} ${r.once?'once more':'twice in a row'} to reach ${S.RANKS[r.r+1]}`:'Top rank reached'}</span></div>
@@ -1393,7 +1407,7 @@ const V={
   <div class="copy"><h1>${up?`You are now ${S.RANKS[r.now.r]}`:r.score>r.best&&r.best?'New best':r.best===0?'First score set':r.score>=r.best*.85?'Close to your best':'Nice work'}</h1>
   <dl><div><dt>Right</dt><dd>${r.right}</dd></div><div><dt>Missed</dt><dd>${r.wrong}</dd></div><div><dt>Best run</dt><dd>${r.run}</dd></div><div><dt>${r.score>r.best?'Old best':'Best'}</dt><dd>${r.best?nf(r.best):'–'}</dd></div></dl>
   <div class="rk"><div>${badge(r.now.r)}<b>${S.RANKS[r.now.r]}</b></div><span>${r.now.next?(r.now.once?`One more score of ${nf(r.now.next)} takes you to ${S.RANKS[r.now.r+1]}`:`Score ${nf(r.now.next)} twice in a row for ${S.RANKS[r.now.r+1]}`):'Top rank reached'}</span></div>
-  <p class="ch">${SK[g.skill].n} is at <b>${r.sk1}</b>${r.sk0==null?'':r.sk1===r.sk0?', no change':`, ${r.sk1>r.sk0?'up':'down'} ${Math.abs(r.sk1-r.sk0)}`}. Brain score <b>${r.t1}</b>.</p>
+  <p class="ch">${SK[g.skill].n} is at <b>${r.sk1}</b>${r.sk0==null?'':r.sk1===r.sk0?', no change':`, ${r.sk1>r.sk0?'up':'down'} ${Math.abs(r.sk1-r.sk0)}`}. Brain score <b>${r.t1}</b>.</p>${S.sync==='lost'?`<p class="ch"><b>${lost}</b></p>`:''}
   <button class="cta" data-act="${q&&!last?'next':'finish'}" id="nextb">${q&&!last?'Next game':q?'Finish workout':'Done'}</button><button class="ghost" data-act="again">Play again</button></div></div></div>`},
  done:()=>{const l=res.list,sum=l.reduce((a,x)=>a+x.score,0);return `<div class="page fin"><div class="hero"><div class="copy"><h1>${res.name} finished</h1><p>${nf(sum)} points across ${l.length} games. ${S.streak()>1?`That is ${S.streak()} days in a row.`:'Play again tomorrow to start a streak.'}</p><ul class="fl">${l.map(x=>{const g=S.by(x.id);return `<li style="${vars(g.skill)}"><i class="dot"></i>${g.name}<b>${nf(x.score)}</b></li>`}).join('')}</ul><button class="cta" data-go="today">Back to today</button></div>${bloom(S.skills(),S.total(),{cls:'grow'})}</div></div>`}
 };
@@ -1403,7 +1417,8 @@ const line=()=>{const k=S.day(),pts=[];for(let i=29;i>=0;i--){const kk=S.addDays
  if(!pts.length)return '<p class="none">Your line starts with your first game.</p>';const x=i=>44+i*10,y=v=>150-v*.13,l=pts[pts.length-1];
  return `<svg class="line" viewBox="0 0 360 178" role="img" aria-label="Brain score, now ${l[1]}">${[0,500,1000].map(v=>`<path d="M44 ${y(v)}H336" stroke="var(--line)"/><text x="37" y="${y(v)+5}" text-anchor="end" class="ax">${v}</text>`).join('')}<path d="M${pts.map(p=>x(p[0]).toFixed(1)+' '+y(p[1]).toFixed(1)).join('L')}" fill="none" stroke="#dc4429" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${x(l[0])}" cy="${y(l[1])}" r="6" fill="#dc4429"/><text x="${x(l[0])}" y="${y(l[1])-13}" text-anchor="${l[0]>25?'end':'middle'}" class="axb">${l[1]}</text><text x="44" y="173" class="ax">30 days ago</text><text x="336" y="173" text-anchor="end" class="ax">today</text></svg>`};
 
-function show(v,a){view=v;if(a!==undefined)arg=a;app.innerHTML=V[v]();if(!keep)scrollTo?.(0,0);const f={pre:'#playb',result:'#nextb'}[v];if(f){const e=app.querySelector(f);setTimeout(()=>{if(e?.isConnected&&!app.contains(document.activeElement))e.focus({preventScroll:true})},v==='result'?1000:0)}}
+let seen=S.day();       // the date the screen was drawn for
+function show(v,a){view=v;seen=S.day();if(a!==undefined)arg=a;app.innerHTML=V[v]();if(!keep)scrollTo?.(0,0);const f={pre:'#playb',result:'#nextb'}[v];if(f){const e=app.querySelector(f);setTimeout(()=>{if(e?.isConnected&&!app.contains(document.activeElement))e.focus({preventScroll:true})},v==='result'?1000:0)}}
 let keep=false;const redraw=()=>{if(['play','pre','result','done'].includes(view))return;keep=true;show(view);keep=false};
 const open=(list,i,name)=>{q={list,i,name,got:[]};show('pre',list[i])};
 const start=()=>{Engine.Snd.on=S.me.sound;Engine.Snd.wake();const g=S.by(arg),was=S.rank(g.id),best=S.best(g.id),sk0=S.skill(g.skill);view='play';
@@ -1418,6 +1433,9 @@ app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
  else if(d.swap!=null){if(S.swap(+d.swap))redraw()}else if(d.jump)document.getElementById('set-'+d.jump).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});else if(d.pack)open(S.extra[d.pack]().map(g=>g.id),0,b.querySelector('b').textContent);
  else if(d.goal){let g=[...S.me.goals];g=g.includes(d.goal)?g.filter(x=>x!==d.goal):[...g,d.goal].slice(-3);S.setMe({goals:g});app.querySelectorAll('[data-goal]').forEach(x=>x.setAttribute('aria-pressed',g.includes(x.dataset.goal)))}});
 S.on(()=>{if(view==='welcome'&&S.me.setup)show('today');else if(view!=='welcome')redraw()});
+// Android keeps the app in memory overnight, so a new day may start while it is open or out of sight
+const newDay=()=>{if(document.hidden||S.day()===seen||view==='play'||view==='welcome')return;if(q?.daily||view==='done'){q=null;show('today')}else redraw()};
+document.addEventListener('visibilitychange',newDay);setInterval(()=>{if(view==='today')newDay()},60000);
 const boot=d=>{if(!S.me.setup)show('welcome');else show(['today','games','progress','you'].includes(d?.view)?d.view:'today');S.connect()};
 window.claude?.hot?.snapshot?.(()=>({view}));window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 // The Android app's Back button: pause a game, then leave it, or go back a screen. False when there is nothing to go back to.

@@ -67,14 +67,16 @@ function play(g,rank,host,done){
   const s=c.add(`<g transform="translate(334 24)"><g class="spark"><path d="M0 -17L4.500 -4.500L17 0L4.500 4.500L0 17L-4.500 4.500L-17 0L-4.500 -4.500Z" fill="#ffe27a" stroke="${INK}" stroke-width="2.500" stroke-linejoin="round"/></g></g>`,fx).querySelector('.spark');
   times.forEach(t=>c.after(t,()=>{s.classList.add('lit');c.after(800,()=>s.classList.remove('lit'))}))}
  const useSpark=g.spark&&rank>0&&Math.random()<.4;
- function count(n){over.hidden=false;over.innerHTML=`<div class="count">${n||'Go'}</div>`;n?Snd.tick():Snd.go();
-  me.t=setTimeout(()=>{if(cur!==me)return;if(n)count(n-1);else{over.hidden=true;over.innerHTML='';start()}},n?620:380)}
+ let counting=false;
+ function count(n){counting=true;over.hidden=false;over.innerHTML=`<div class="count">${n||'Go'}</div>`;n?Snd.tick():Snd.go();
+  me.t=setTimeout(()=>{if(cur!==me)return;if(n)count(n-1);else{counting=false;over.hidden=true;over.innerHTML='';start()}},n?620:380)}
  function start(){paused=false;last=0;hud();hudTime();g.run(c);if(useSpark)sparks();raf=requestAnimationFrame(loop)}
- function pause(){if(paused||ended)return;paused=true;cancelAnimationFrame(raf);
+ // leaving during the countdown pauses too, and carrying on counts in again
+ function pause(){if(ended||paused&&!counting)return;const early=counting;counting=false;clearTimeout(me.t);paused=true;cancelAnimationFrame(raf);
   over.innerHTML=`<div class="box"><h2>Paused</h2><button class="cta" id="resume">Keep playing</button><button class="ghost" id="again">Start over</button><button class="ghost" id="quit">Leave the game</button></div>`;over.hidden=false;
-  q('#resume').onclick=()=>{over.hidden=true;over.innerHTML='';paused=false;last=0;raf=requestAnimationFrame(loop)};q('#again').onclick=()=>play(g,rank,host,done);q('#quit').onclick=()=>{stop();done(null)};q('#resume').focus()}
+  q('#resume').onclick=()=>{Snd.wake();if(early)return count(3);over.hidden=true;over.innerHTML='';paused=false;last=0;raf=requestAnimationFrame(loop)};q('#again').onclick=()=>play(g,rank,host,done);q('#quit').onclick=()=>{stop();done(null)};q('#resume').focus()}
  q('#pause').onclick=pause;
- const onKey=e=>{if(e.key==='Escape'){paused?q('#resume')?.click():pause();return}if(paused||ended||e.metaKey||e.ctrlKey||e.altKey)return;const f=keys[e.key]||keys[e.key.toLowerCase()]||(/^[a-z]$/i.test(e.key)&&keys.letter);if(f){e.preventDefault();f(e.key.toLowerCase())}};
+ const onKey=e=>{if(e.key==='Escape'){const r=q('#resume');r?r.click():pause();return}if(paused||ended||e.metaKey||e.ctrlKey||e.altKey)return;const f=keys[e.key]||keys[e.key.toLowerCase()]||(/^[a-z]$/i.test(e.key)&&keys.letter);if(f){e.preventDefault();f(e.key.toLowerCase())}};
  const onHide=()=>{if(document.hidden)pause()};
  document.addEventListener('keydown',onKey);document.addEventListener('visibilitychange',onHide);
  const me=cur={c,tick,pause,finish,useSpark,kill(){ended=true;c.off?.();clearTimeout(me.t);cancelAnimationFrame(raf);document.removeEventListener('keydown',onKey);document.removeEventListener('visibilitychange',onHide)}};

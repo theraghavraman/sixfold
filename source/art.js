@@ -2,7 +2,7 @@
 {
 // key, name, field, deep, light tint, text on the field, petal colour, what it covers
 const SK={
- memory:{n:'Memory',k:'#dc4429',d:'#a32c16',l:'#ffb7a6',on:'#fff',p:'#ff7257',about:'Hold things in mind and bring them back'},
+ memory:{n:'Memory',k:'#d63f25',d:'#a32c16',l:'#ffb7a6',on:'#fff',p:'#ff7257',about:'Hold things in mind and bring them back'},
  focus:{n:'Focus',k:'#0b7f83',d:'#07585c',l:'#9ee9e4',on:'#fff',p:'#35cfc6',about:'Notice what matters and ignore the rest'},
  problem:{n:'Problem solving',k:'#2c5fe3',d:'#1b3fa6',l:'#b5caff',on:'#fff',p:'#6b97ff',about:'Work out the next move'},
  agility:{n:'Mental agility',k:'#fdb827',d:'#cf8a00',l:'#ffe6a8',on:'#17292d',p:'#ffc940',about:'Switch rules without slowing down'},

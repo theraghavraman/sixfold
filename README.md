@@ -62,6 +62,8 @@ The Android app is in `android/`. It shows `Sixfold.html` and adds the Back butt
 | drag | Real finger movements in the games you drag, steer or tap to time |
 | words | The spelling games always deal letters that make plenty of words |
 | scenes | Every game has a picture, a unique name and three how-to lines, and every skill has at least eight games |
+| edge | A new day, leaving during the countdown, damaged or blocked saving, a very long history, and every game turning up in the daily workout |
+| answers | Works out the right answers from what is on screen and checks the games agree |
 | play | A bot plays every game to the end at two ranks |
 
 Other tools:
