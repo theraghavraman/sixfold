@@ -1,6 +1,7 @@
 """Installs the APK on the running emulator and uses it like a new player would, saving screenshots.
 
-Usage: check.py sixfold.apk [screenshots folder]
+Usage: check.py sixfold.apk [screenshots folder] [older.apk]
+With an older APK it also checks that updating keeps what was saved.
 """
 import atexit, os, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
@@ -108,7 +109,8 @@ def open_game(skill, name):
     time.sleep(3.2)
 
 
-adb('install', '-r', sys.argv[1], timeout=300)
+OLDER = sys.argv[3] if len(sys.argv) > 3 and os.path.exists(sys.argv[3]) else None
+adb('install', '-r', OLDER or sys.argv[1], timeout=300)
 WIDTH, HEIGHT = (int(v) for v in re.findall(r'(\d+)x(\d+)', shell('wm size'))[-1])
 wanted = shell(f'dumpsys package {PKG}')
 assert 'android.permission.INTERNET' not in wanted, 'the app should not ask for internet access'
@@ -116,6 +118,18 @@ assert 'android.permission.INTERNET' not in wanted, 'the app should not ask for 
 shell('settings put global hide_error_dialogs 1')
 shell('logcat -c')
 atexit.register(save_log)                   # kept even when a check fails
+
+if OLDER:                                   # start in the older version, update it, and carry on
+    launch()
+    find('Train six skills', 120)
+    tap('Start training', scroll=True)
+    find('Your workout is ready')
+    time.sleep(2)
+    adb('install', '-r', sys.argv[1], timeout=300)
+    launch()
+    find('Your workout is ready', 90)       # a first visit would show the welcome page again
+    shot('00-after-update')
+    shell(f'pm clear {PKG}')
 
 launch()
 find('Train six skills', 120)
@@ -158,6 +172,16 @@ shot('08-narrow-boat')
 key('BACK')
 find('Leave the game')
 key('BACK')                                 # the second Back leaves the game
+find('All 61 games')
+
+tap('Coordination')                         # leaving during 3-2-1 must not start the game unseen
+time.sleep(1.5)
+tap('Narrow Boat', scroll=True)
+tap('Play')
+leave_app()
+launch()
+find('Keep playing')
+key('BACK')
 find('All 61 games')
 key('BACK')
 find('Today’s six')

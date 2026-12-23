@@ -20,7 +20,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Download the APK
-        run: gh release download "$TAG" --pattern '*.apk' --output sixfold.apk
+        run: |
+          gh release download "$TAG" --pattern '*.apk' --output sixfold.apk
+          # the version people have now, to check that updating keeps their scores
+          older=$(gh release list --exclude-pre-releases --exclude-drafts --json tagName --jq "[.[].tagName | select(. != \"$TAG\")][0] // empty")
+          if [ -n "$older" ]; then gh release download "$older" --pattern '*.apk' --output older.apk; fi
+          echo "Checking $TAG, updating from ${older:-nothing}"
       - name: Turn on fast emulation
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -34,7 +39,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: python3 android/check.py sixfold.apk screens
+          script: python3 android/check.py sixfold.apk screens older.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with:
