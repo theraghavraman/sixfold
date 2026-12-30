@@ -50,8 +50,8 @@ G.push({id:'shoal',name:'Shoal',skill:'agility',secs:45,spark:true,blurb:'Blue f
   const deal=()=>{const L=c.lv;col=L<1?'blue':pick(['blue','red']);if(L===0&&c.right>2)col='red';const f=pick(DN);mv=Math.random()<.25?f:pick(DN);ans=col==='blue'?f:mv;const p=pal[col],off=shuffle([[-70,-46],[70,-46],[-70,46],[70,46],[0,-84],[0,84]]).slice(0,Math.min(6,2+Math.floor(L/2)));
    sh.innerHTML=`<g class="in">${[[0,0],...off].map(([x,y])=>at(x,y,fish(...p),1.250,0).replace(/translate\([^)]*\)/,`translate(${x} ${y}) rotate(${DIR[f][2]})${f==='left'?' scale(1 -1)':''}`)).join('')}</g>`;gx=180-DIR[mv][0]*45;gy=196-DIR[mv][1]*45;spd=42+L*3;open=true;ttl(c,col==='blue'?'Blue: which way do they face?':'Red: which way do they swim?');c.ans={ok:()=>bt[DN.indexOf(ans)],no:()=>bt[(DN.indexOf(ans)+1)%4]}};
   c.frame(dt=>{gx+=DIR[mv][0]*spd*dt/1000;gy+=DIR[mv][1]*spd*dt/1000;if(gx>410)gx=-50;if(gx<-50)gx=410;if(gy>400)gy=0;if(gy<0)gy=400;sh.setAttribute('transform',`translate(${gx.toFixed(1)} ${gy.toFixed(1)})`)});
-  const answer=d=>{if(!open)return;open=false;c.ans={};d===ans?c.good(180,90):c.bad(180,90);c.after(130,deal)};
-  c.drag((e,t)=>{const p=c.pt(e);if(t==='pointerdown')start=p.y<355?p:null;else if(t==='pointermove'&&start){const x=p.x-start.x,y=p.y-start.y;if(Math.hypot(x,y)>26){start=null;answer(Math.abs(x)>Math.abs(y)?x>0?'right':'left':y>0?'down':'up')}}else if(t!=='pointermove')start=null});
+  const answer=d=>{if(!open)return;open=false;c.ans={};d===ans?c.good(180,90):c.bad(180,90);c.deal(d===ans,deal,130)};
+  c.drag((e,t)=>{const p=c.pt(e);if(t==='pointerdown'){if(p.y>=355)return false;start=p}else if(t==='pointermove'&&start){const x=p.x-start.x,y=p.y-start.y;if(Math.hypot(x,y)>26){start=null;answer(Math.abs(x)>Math.abs(y)?x>0?'right':'left':y>0?'down':'up')}}else if(t!=='pointermove')start=null});
   c.keys({arrowleft:()=>answer('left'),arrowright:()=>answer('right'),arrowup:()=>answer('up'),arrowdown:()=>answer('down')});deal()}});
 
 G.push({id:'ink',name:'True Ink',skill:'agility',secs:45,spark:true,blurb:'Read one word, look at the other',
@@ -59,7 +59,7 @@ G.push({id:'ink',name:'True Ink',skill:'agility',secs:45,spark:true,blurb:'Read 
  run(c){c.base=55;const ink=w=>window.Lang.t('ink: '+w).replace('ink: ',''),C={red:'#d3341f',blue:'#2456dd',green:'#1b7a43',purple:'#7741cf',black:'#17292d'};let truth=false,open=false;c.draw('<g id="cd"></g>');const cd=c.el.querySelector('#cd');ttl(c,'Does the top word name the bottom ink?');c.el.querySelector('.ttl text').setAttribute('font-size','17');
   const bt=c.choices([{t:'No',v:0},{t:'Yes',v:1}],a=>answer(!!a));const card=(y,t,f,l)=>`<rect x="46" y="${y+6}" width="268" height="116" rx="26" fill="${c.k.d}"/><rect x="46" y="${y}" width="268" height="116" rx="26" fill="#fff"/>${T(180,y+28,l,15,'#4a5c60',600)}${T(180,y+82,t,46,f)}`;
   const deal=()=>{const N=Object.keys(C).slice(0,Math.min(5,3+Math.floor(c.lv/3)));truth=Math.random()<.5;const w=pick(N),i2=truth?w:pick(N.filter(q=>q!==w)),i1=c.lv<1?'black':pick(Object.keys(C)),w2=pick(N.filter(q=>q!==i2));cd.innerHTML=`<g class="in">${card(66,ink(w),C[i1],'What it says')}${card(208,ink(w2),C[i2],'What colour it is')}</g>`;open=true;c.ans={ok:()=>bt[truth?1:0],no:()=>bt[truth?0:1]}};
-  const answer=a=>{if(!open)return;open=false;c.ans={};a===truth?c.good(180,350):c.bad(180,350);c.after(120,deal)};
+  const answer=a=>{if(!open)return;open=false;c.ans={};a===truth?c.good(180,350):c.bad(180,350);c.deal(a===truth,deal)};
   c.keys({arrowleft:()=>answer(false),arrowright:()=>answer(true)});deal()}});
 
 G.push({id:'swap',name:'Switchover',skill:'agility',secs:45,spark:true,blurb:'The rule changes with where the card lands',
@@ -67,7 +67,7 @@ G.push({id:'swap',name:'Switchover',skill:'agility',secs:45,spark:true,blurb:'Th
  run(c){c.base=55;let truth=false,open=false;c.draw(`<rect x="16" y="20" width="328" height="160" rx="24" fill="#ffe6a8"/><rect x="16" y="192" width="328" height="160" rx="24" fill="#ffe6a8"/><g id="q1">${T(180,48,'Is the number even?',18,INK,600)}</g><g id="q2">${T(180,220,'Is the letter a vowel?',18,INK,600)}</g><g id="cd"></g>`);const cd=c.el.querySelector('#cd'),q1=c.el.querySelector('#q1'),q2=c.el.querySelector('#q2');
   const bt=c.choices([{t:'No',v:0},{t:'Yes',v:1}],a=>answer(!!a));let up=true;
   const deal=()=>{up=Math.random()<.5;const n=1+R(9),v=Math.random()<.5,l=v?pick([...'AEIOU']):pick([...'BDFGKMPRST']);truth=up?n%2===0:v;const y=up?66:238;cd.innerHTML=`<g class="in"><rect x="92" y="${y+5}" width="176" height="92" rx="22" fill="${c.k.d}"/><rect x="92" y="${y}" width="176" height="92" rx="22" fill="#fff"/>${T(142,y+65,n,50,INK)}${T(218,y+65,l,50,INK)}</g>`;if(c.right>7){q1.style.opacity=q2.style.opacity=0}open=true;c.ans={ok:()=>bt[truth?1:0],no:()=>bt[truth?0:1]}};
-  const answer=a=>{if(!open)return;open=false;c.ans={};a===truth?c.good(180,186):c.bad(180,186);c.after(120,deal)};
+  const answer=a=>{if(!open)return;open=false;c.ans={};a===truth?c.good(180,186):c.bad(180,186);c.deal(a===truth,deal)};
   c.keys({arrowleft:()=>answer(false),arrowright:()=>answer(true)});deal()}});
 
 // ---- language
@@ -137,7 +137,7 @@ G.push({id:'river',name:'River Hop',skill:'emotion',secs:60,blurb:'Hop the otter
   c.frame(dt=>{for(const o of ln){if(!o.bank){o.off+=o.dir*o.spd*dt/1000;o.rafts.forEach((r,j)=>o.re[j].setAttribute('transform',`translate(${rx(o,r).toFixed(1)} 0)`))}}
    cam+=(cur-cam)*Math.min(1,dt/90);if(ride){ox=rx(ride[0],ride[1])+ride[2];if(ox<-6||ox>366){ride=null;ox=Math.max(10,Math.min(350,ox));ashore('Swept away',ox)}}
    for(const o of ln)o.e.setAttribute('transform',`translate(0 ${(BY-(o.i-cam)*LH).toFixed(1)})`);ot.setAttribute('transform',`translate(${ox.toFixed(1)} ${(BY-(cur-cam)*LH-12).toFixed(1)}) scale(1.15)`)});
-  c.drag((e,t)=>{if(t==='pointerdown'){e.preventDefault();hop()}});c.keys({' ':hop,arrowup:hop,enter:hop});c.ans={peek:()=>{const o=lane(cur+1);if(c.now()<wait)return'wait';if(o.bank)return'ok';const r=find(o,ox);return r?r.g?'ok':'no':'gap'},hop}}});
+  c.drag((e,t)=>{if(t==='pointerdown'){e.preventDefault();hop();return false}});c.keys({' ':hop,arrowup:hop,enter:hop});c.ans={peek:()=>{const o=lane(cur+1);if(c.now()<wait)return'wait';if(o.bank)return'ok';const r=find(o,ox);return r?r.g?'ok':'no':'gap'},hop}}});
 
 G.push({id:'smile',name:'Find the Smile',skill:'emotion',secs:45,spark:true,blurb:'Pick the one happy face out of the crowd',
  how:['One face in the crowd is smiling.','Tap it as fast as you can.','The crowd grows while you are doing well.'],
@@ -148,7 +148,7 @@ G.push({id:'smile',name:'Find the Smile',skill:'emotion',secs:45,spark:true,blur
 // ---- coordination
 G.push({id:'firefly',name:'Firefly',skill:'coordination',secs:45,blurb:'Steer through falling embers and gather dew',
  how:['Drag anywhere to steer the firefly.','Gather the blue drops of dew.','Keep clear of the embers.'],
- run(c){c.base=70;c.auto=3;let x=180,y=320,safe=0,sp=0,held=null,k={};const em=[],dw=[];
+ run(c){c.base=70;c.auto=3;let x=180,y=320,safe=0,sp=0,held=null;const em=[],dw=[];
   c.draw(`<circle cx="278" cy="96" r="150" fill="#fff" opacity=".05"/><circle cx="278" cy="96" r="96" fill="#fff" opacity=".06"/><circle cx="278" cy="96" r="46" fill="#fff3c4" opacity=".9"/><circle cx="264" cy="84" r="8" fill="#e8d79a"/><circle cx="290" cy="108" r="6" fill="#e8d79a"/><path d="M-400 440V330Q-20 300 60 326T200 312T330 330T760 300V440Z" fill="#1d6f3f"/><path d="M-400 440V372Q20 336 70 372T170 366T270 374T760 350V840H-400Z" fill="${c.k.d}"/><path d="M40 440V390M40 408q14 -2 16 -14M300 440V384M300 404q-14 -2 -16 -16" stroke="${c.k.d}" stroke-width="7" fill="none" stroke-linecap="round"/><g id="dw"></g><g id="em"></g><g id="ff"><g class="fly">${firefly}</g></g>`);const dg=c.el.querySelector('#dw'),eg=c.el.querySelector('#em'),ff=c.el.querySelector('#ff');
   const dew=()=>{if(dw.length<3){let px,py;do{px=30+R(300);py=60+R(320)}while(Math.hypot(px-x,py-y)<70);dw.push({x:px,y:py,at:c.now(),e:c.add(at(px,py,`<g class="in"><path d="M0 -15C8 -4 11 0 11 5A11 10 0 0 1 -11 5C-11 0 -8 -4 0 -15Z" fill="#8fe3ff"/><ellipse cx="-4" cy="4" rx="2.500" ry="4" fill="#fff"/></g>`),dg)})}};dew();dew();
   c.frame(dt=>{const s=dt/1000,v=230*s;if(k.l)x-=v;if(k.r)x+=v;if(k.u)y-=v;if(k.d)y+=v;x=Math.max(16,Math.min(344,x));y=Math.max(30,Math.min(420,y));ff.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)})`);
@@ -156,6 +156,5 @@ G.push({id:'firefly',name:'Firefly',skill:'coordination',secs:45,blurb:'Steer th
    for(let i=em.length-1;i>=0;i--){const o=em[i];o.x+=o.vx*s;o.y+=o.vy*s;o.e.setAttribute('transform',`translate(${o.x.toFixed(1)} ${o.y.toFixed(1)})`);if(o.y>470){o.e.remove();em.splice(i,1)}else if(c.now()>safe&&Math.hypot(o.x-x,o.y-y)<22){safe=c.now()+1200;c.bad(x,y-30,'Singed');ff.classList.add('hurt');c.after(1200,()=>ff.classList.remove('hurt'))}}
    for(let i=dw.length-1;i>=0;i--){const o=dw[i];if(Math.hypot(o.x-x,o.y-y)<28){o.e.remove();dw.splice(i,1);c.good(o.x,o.y);dew()}else if(c.now()-o.at>7000){o.e.remove();dw.splice(i,1);dew()}}});
   c.drag((e,t)=>{const p=c.pt(e);if(t==='pointerdown'){held=p;e.preventDefault()}else if(t==='pointermove'&&held){x+=(p.x-held.x)*1.150;y+=(p.y-held.y)*1.150;held=p}else if(t!=='pointermove')held=null});
-  const kd=e=>{const q={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',ArrowDown:'d',a:'l',d:'r',w:'u',s:'d'}[e.key];if(q)k[q]=e.type==='keydown'};document.addEventListener('keydown',kd);document.addEventListener('keyup',kd);c.off=()=>{document.removeEventListener('keydown',kd);document.removeEventListener('keyup',kd)};
-  c.keys({arrowleft(){},arrowright(){},arrowup(){},arrowdown(){}});c.ans={state:()=>({x,y,em,dw}),steer:(a,b)=>{x=a;y=b}}}});
+  const k=c.hold({arrowleft:'l',arrowright:'r',arrowup:'u',arrowdown:'d',a:'l',d:'r',w:'u',s:'d'});c.ans={state:()=>({x,y,em,dw}),steer:(a,b)=>{x=a;y=b}}}});
 }

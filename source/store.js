@@ -10,9 +10,9 @@ const RANKS=['Starter','Learner','Steady','Skilled','Expert','Master','Champion'
 const day=(t=Date.now())=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const addDays=(k,n)=>{const[y,m,d]=k.split('-').map(Number);return day(new Date(y,m-1,d+n,12).getTime())};
 // marks: when this player moved to the new targets. 1 means they never played with the old ones
-let me={goals:[],setup:false,sound:true,buzz:true,remind:null,duel:null,marks:0,resetAt:0,today:null,at:0},plays=[],saved=true;const subs=[];
+let me={goals:[],setup:false,sound:true,buzz:true,look:'auto',remind:null,duel:null,marks:0,resetAt:0,today:null,at:0},plays=[],saved=true;const subs=[];
 // a damaged save should cost as little as possible, so anything unreadable goes back to its default
-const tidy=m=>({...m,goals:(Array.isArray(m.goals)?m.goals:[]).filter(s=>SIX.includes(s)||s==='coordination').slice(0,3),setup:!!m.setup,sound:m.sound!==false,buzz:m.buzz!==false,remind:/^([01]\d|2[0-3]):[0-5]\d$/.test(m.remind)?m.remind:null,duel:by(m.duel?.id)&&m.duel.score>0?{id:m.duel.id,score:+m.duel.score}:null,marks:+m.marks>0?+m.marks:0,at:+m.at||0,resetAt:m.resetAt<=Date.now()?m.resetAt:0,today:Array.isArray(m.today?.list)?m.today:null});
+const tidy=m=>({...m,goals:(Array.isArray(m.goals)?m.goals:[]).filter(s=>SIX.includes(s)||s==='coordination').slice(0,3),setup:!!m.setup,sound:m.sound!==false,buzz:m.buzz!==false,look:['light','dark'].includes(m.look)?m.look:'auto',remind:/^([01]\d|2[0-3]):[0-5]\d$/.test(m.remind)?m.remind:null,duel:by(m.duel?.id)&&m.duel.score>0?{id:m.duel.id,score:+m.duel.score}:null,marks:+m.marks>0?+m.marks:0,at:+m.at||0,resetAt:m.resetAt<=Date.now()?m.resetAt:0,today:Array.isArray(m.today?.list)?m.today:null});
 const clean=a=>(Array.isArray(a)?a:[]).filter(p=>Array.isArray(p)&&typeof p[0]==='number'&&(by(p[1])||p[1]===RELAY)&&Number.isFinite(p[2]));
 const merge=(a,b)=>{const m=new Map();for(const p of[...a,...b])m.set(p[0]+p[1],p);return[...m.values()].filter(p=>p[0]>me.resetAt).sort((x,y)=>x[0]-y[0])};
 // ---- saving. In the Android app the main copy is a file in the app's private folder, which a crash cannot leave half written (Saves.java),
@@ -113,9 +113,12 @@ const extra={
 // ---- a friend's score as a code to type in: the game, the score, and a letter that catches typing mistakes
 const chk=t=>[...t].reduce((a,c,i)=>(a+c.charCodeAt(0)*(i+3))%23,0),LET='ABCDEFGHJKLMNPQRSTVWXYZ';
 const code=(id,n)=>{const t=id.toUpperCase()+'-'+Math.max(1,Math.round(n/5)).toString(36).toUpperCase();return t+LET[chk(t)]};
-const decode=t=>{const m=String(t).toUpperCase().replace(/[^A-Z0-9-]/g,'').match(/^([A-Z]+)-?([0-9A-Z]{1,6})([A-Z])$/);if(!m)return null;
+const read1=t=>{const m=t.replace(/[^A-Z0-9-]/g,'').match(/^([A-Z]+)-?([0-9A-Z]{1,6})([A-Z])$/);if(!m)return null;
  // without the dash the game's name still tells where the score starts
  for(const g of G){const id=g.id.toUpperCase(),all=m[1]+m[2]+m[3];if(!all.startsWith(id))continue;const n=all.slice(id.length,-1);if(!n||!/^[0-9A-Z]{1,6}$/.test(n))continue;if(LET[chk(id+'-'+n)]===all.at(-1))return{id:g.id,score:parseInt(n,36)*5}}return null};
+// people paste the whole message, and type the letter O for a zero or I for a one, so those are tried too
+const decode=t=>{const s=String(t).toUpperCase().replace(/[\u2010-\u2015\u2212]/g,'-'),fix=(c,f)=>c.replace(/-(.+)(.)$/,(_,n,l)=>'-'+f(n)+l);
+ for(const c of[s,...[...s.matchAll(/[A-Z]+ ?- ?[0-9A-Z]{2,7}(?![0-9A-Z])/g)].map(m=>m[0].replace(/ /g,''))]){const d=read1(c)||read1(fix(c,n=>n.replace(/O/g,'0').replace(/I/g,'1')))||read1(fix(c,n=>n.replace(/0/g,'O').replace(/1/g,'I')));if(d)return d}return null};
 // ---- a copy to keep: everything as text, and back again. Loading adds to what is here and never takes away
 const copy=()=>JSON.stringify({app:'sixfold',me:{...me,duel:null},plays});
 const load=t=>{const j=readable(t);if(!j||!Array.isArray(j.plays))return null;const add=clean(j.plays),n=plays.length;if(!add.length)return 0;

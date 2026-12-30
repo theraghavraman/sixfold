@@ -46,11 +46,13 @@ def nodes():
 
 
 def find(text, seconds=45, scroll=False):
+    """Where a label is. Give several with | between them when versions word it differently."""
+    wanted = [w.lower() for w in text.split('|')]
     end, seen = time.time() + seconds, []
     while time.time() < end:
         seen = nodes()
         # An exact label wins, so "Play" is the button and not "Not played yet".
-        for match in (lambda l: l.lower() == text.lower(), lambda l: text.lower() in l.lower()):
+        for match in (lambda l: l.lower() in wanted, lambda l: any(w in l.lower() for w in wanted)):
             for label, at in seen:
                 if match(label) and at[1] < HEIGHT * .9 or match(label) and not scroll:
                     return at
@@ -121,9 +123,10 @@ atexit.register(save_log)                   # kept even when a check fails
 
 if OLDER:                                   # start in the older version, update it, and carry on
     launch()
-    find('Train six skills', 120)            # the words 1.1.1 used
-    tap('Start training', scroll=True)
-    find('Your workout is ready')
+    # the first of each pair is what 1.1.1 said, the second is what later versions say
+    find('Train six skills|Six quick brain games', 120)
+    tap('Start training|Start playing', scroll=True)
+    find('Your workout is ready|Your six are ready')
     time.sleep(2)
     adb('install', '-r', sys.argv[1], timeout=300)
     launch()

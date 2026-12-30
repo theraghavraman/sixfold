@@ -86,7 +86,7 @@ G.push({id:'half',name:'Half Match',skill:'memory',secs:45,spark:true,blurb:'Is 
   c.draw('<g id="cd"></g>');const cd=c.el.querySelector('#cd');T0(c,'Remember this one');const bt=c.choices([{t:'Different',v:0},{t:'Half',v:1},{t:'Same',v:2}],a=>answer(a));
   let truth=0;const deal=()=>{let s,f;const t=prev?R(3):0;if(!prev){s=pick(sh());f=pick(co())}else if(t===2){[s,f]=prev}else if(t===1){if(Math.random()<.5){s=prev[0];f=pick(co().filter(q=>q!==prev[1]))}else{f=prev[1];s=pick(sh().filter(q=>q!==prev[0]))}}else{s=pick(sh().filter(q=>q!==prev[0]));f=pick(co().filter(q=>q!==prev[1]))}
    truth=t;const was=prev;prev=[s,f];cd.innerHTML=show(SHAPE[s](COL[f]));if(!was){c.after(1100,()=>{T0(c,'Same as the last card?');deal()});return}open=true;c.ans={ok:()=>bt[truth],no:()=>bt[(truth+1)%3]}};
-  const answer=a=>{if(!open)return;open=false;c.ans={};a===truth?c.good(180,80):c.bad(180,80);c.after(140,deal)};
+  const answer=a=>{if(!open)return;open=false;c.ans={};a===truth?c.good(180,80):c.bad(180,80);c.deal(a===truth,deal,140)};
   c.keys({arrowleft:()=>answer(0),arrowdown:()=>answer(1),arrowright:()=>answer(2)});deal()}});
 function T0(c,t){let e=c.el.querySelector('.ttl');if(!e){e=c.add('');e.classList.add('ttl')}e.innerHTML=T(180,44,t,20,c.k.on,600)}
 
@@ -96,7 +96,7 @@ G.push({id:'again',name:'Same Again',skill:'focus',secs:45,spark:true,blurb:'Spo
   const bt=c.choices([{t:'No',v:0},{t:'Yes',v:1}],a=>answer(!!a)),sy=()=>SH.slice(0,Math.min(8,3+Math.floor(c.lv/2)));
   const deal=()=>{const back=hist[hist.length-N];let s;if(back&&Math.random()<.42)s=back;else{const lure=hist[hist.length-1];s=N>1&&lure!==back&&Math.random()<.3?lure:pick(sy().filter(q=>q!==back))}truth=s===back;hist.push(s);cd.innerHTML=show(SHAPE[s](c.k.k));
    if(!back){c.after(1000,()=>{if(hist.length>=N)T0(c,N>1?'Same as two cards ago?':'Same as the last one?');deal()});return}open=true;c.ans={ok:()=>bt[truth?1:0],no:()=>bt[truth?0:1]}};
-  const answer=a=>{if(!open)return;open=false;c.ans={};a===truth?c.good(180,80):c.bad(180,80);c.after(120,deal)};
+  const answer=a=>{if(!open)return;open=false;c.ans={};a===truth?c.good(180,80):c.bad(180,80);c.deal(a===truth,deal)};
   c.keys({arrowleft:()=>answer(false),arrowright:()=>answer(true)});deal()}});
 
 G.push({id:'ticker',name:'Ticker',skill:'focus',secs:60,blurb:'Catch three digits as they stream by',

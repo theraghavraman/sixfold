@@ -10,7 +10,7 @@ const G=[];                       // every game, in the order the list shows the
 const SCALE=[523.25,587.33,659.25,783.99,880,1046.5,1174.66,1318.51,1567.98,1760];
 const Snd={on:true,ac:null,out:null,
  wake(){if(!this.on)return;try{if(!this.ac){const a=this.ac=new (window.AudioContext||window.webkitAudioContext)(),m=this.out=a.createGain(),f=a.createBiquadFilter(),d=a.createDelay(.5),w=a.createGain(),b=a.createGain(),z=a.createDynamicsCompressor();
-   f.type='lowpass';f.frequency.value=5200;d.delayTime.value=.11;w.gain.value=.16;b.gain.value=.28;m.connect(f);f.connect(z);f.connect(d);d.connect(w);w.connect(z);d.connect(b);b.connect(d);z.connect(a.destination)}if(this.ac.state==='suspended')this.ac.resume().catch(()=>{})}catch{}},
+   f.type='lowpass';f.frequency.value=5200;d.delayTime.value=.11;w.gain.value=.16;b.gain.value=.28;m.connect(f);f.connect(z);f.connect(d);d.connect(w);w.connect(z);d.connect(b);b.connect(d);z.connect(a.destination)}if(this.ac.state!=='running')this.ac.resume().catch(()=>{})}catch{}},
  tone(f,t=.12,type='sine',v=.13,d=0,to=0){const a=this.ac;if(!this.on||!a||a.state!=='running')return;const o=a.createOscillator(),g=a.createGain(),s=a.currentTime+d;o.type=type;o.frequency.setValueAtTime(f,s);if(to)o.frequency.exponentialRampToValueAtTime(to,s+t);g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(v,s+.006);g.gain.exponentialRampToValueAtTime(.0001,s+t);o.connect(g).connect(this.out);o.start(s);o.stop(s+t+.02)},
  pluck(f,v=.15,d=0,t=.3){this.tone(f,t,'triangle',v,d);this.tone(f*2,t*.5,'sine',v*.35,d);this.tone(f*3.01,.05,'sine',v*.14,d)},
  good(run=1){const n=Math.min(SCALE.length-1,Math.max(0,run-1));this.pluck(SCALE[n],.15);if(run>1&&run%4===0)this.pluck(SCALE[Math.max(0,n-2)],.1,.06)},
@@ -24,6 +24,7 @@ const Buzz={on:true,go(k){if(!this.on)return;const a=window.SixfoldApp;if(a?.buz
 const WIDE=new Set('balance basket boat burrow clouds firefly kites liftoff meteor river holding sub tower pulse tunnel gate three'.split(' '));
 // one right answer is a whole puzzle in these, so it is enough practice. Elsewhere it takes three
 const ONCE=new Set('line picture gatehouse blocks slide streets bridge search'.split(' '));
+const MISS=600;                   // how long a wrong answer holds up the next question, so guessing at speed never pays
 let cur=null;                     // the running game, if any
 // o.practice: no clock and no score, with a hint if the player is stuck. o.secs: a shorter clock, for the relay
 function play(g,rank,host,done,o={}){
@@ -36,19 +37,31 @@ function play(g,rank,host,done,o={}){
   <div class="stage"><div class="combo" id="combo" aria-hidden="true">${prac?`<p>${L('No clock and no score. Take your time.')}</p>`:`<svg viewBox="-60 -60 120 120">${[0,1,2,3,4,5].map(i=>`<path d="M0 -12C-22 -22 -20 -46 0 -56C20 -46 22 -22 0 -12Z" transform="rotate(${i*60})"/>`).join('')}<circle r="10"/></svg><div><b id="cpts">0</b><span id="crun"></span></div>`}</div><svg id="board" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-label="${g.name}"><g id="b"></g><g id="fx"></g></svg></div>
   <p class="sr" id="say" aria-live="polite"></p><div class="over" id="over" hidden></div></section>`;
  const q=s=>host.querySelector(s),svg=q('#board'),b=q('#b'),fx=q('#fx'),over=q('#over');
- let clock=0,timers=[],frames=[],last=0,raf=0,paused=true,ended=false,keys={},T=SECS*1000,round=0,cleanup=[];
+ let clock=0,timers=[],frames=[],last=0,raf=0,paused=true,ended=false,keys={},T=SECS*1000,round=0,cleanup=[],again=false;
  const c={g,el:b,svg,W,H,INK,k,score:0,right:0,wrong:0,run:0,best:0,mult:1,lv:prac?0:Math.min(6,Math.floor(rank*.9)),rank,base:50,auto:4,ans:{},
   now:()=>clock,
+  // the next question: at once after a right answer, a moment later after a wrong one
+  deal(ok,fn,ms=120){return c.after(ok?ms:MISS,fn)},
   after(ms,fn){const t={at:clock+ms,fn};timers.push(t);return t},cancel(t){timers=timers.filter(x=>x!==t)},
   frame(fn){frames.push(fn);return()=>{frames=frames.filter(f=>f!==fn)}},
   // replace the board, or add to it, and get the new element back
   draw(html){b.innerHTML=html;return b},
   add(html,to=b){const e=document.createElementNS('http://www.w3.org/2000/svg','g');e.innerHTML=html;to.appendChild(e);return e},
   tap(e,fn,label){e.classList.add('tap');e.setAttribute('role','button');e.setAttribute('tabindex','0');if(label)e.setAttribute('aria-label',label);
-   e.addEventListener('pointerdown',v=>{v.preventDefault();if(!paused&&!ended)fn(v)});
-   e.addEventListener('keydown',v=>{if((v.key==='Enter'||v.key===' ')&&!paused&&!ended){v.preventDefault();v.stopPropagation();fn(v)}});return e},
-  keys(m){keys=m},
-  drag(on){const h=e=>{if(!paused&&!ended)on(e,e.type)};['pointerdown','pointermove','pointerup','pointercancel'].forEach(t=>svg.addEventListener(t,h));},
+   e.addEventListener('pointerdown',v=>{v.preventDefault();if(!paused&&!ended&&!(v.button>0))fn(v)});
+   e.addEventListener('keydown',v=>{if((v.key==='Enter'||v.key===' ')&&!paused&&!ended){v.preventDefault();v.stopPropagation();if(!v.repeat)fn(v)}});return e},
+  // a key held down answers once. Games you walk in can ask for repeats
+  keys(m,rep=false){keys=m;again=rep},
+  // listen to the whole page until the game ends
+  listen(types,fn,on=document){for(const t of types)on.addEventListener(t,fn);cleanup.push(()=>{for(const t of types)on.removeEventListener(t,fn)})},
+  // keys that act for as long as they are held: {arrowleft:'l'} gives an object with l true or false
+  hold(map,more={}){const k={};c.listen(['keydown','keyup'],e=>{const q=map[String(e.key).toLowerCase()];if(q)k[q]=e.type==='keydown'});c.listen(['blur'],()=>{for(const q in k)k[q]=false},window);
+   c.keys({...Object.fromEntries(Object.keys(map).map(a=>[a,()=>{}])),...more});return k},
+  // One finger at a time: a second touch, such as a thumb on a button, neither moves the drag nor ends it. With `newest` it takes over.
+  // A game returns false from a pointerdown it has no use for, which leaves the next finger free to drag
+  drag(on,newest=false){let id=null;const n=e=>e.pointerId??1;
+   svg.addEventListener('pointerdown',e=>{if(paused||ended||e.button>0||id!==null&&!newest)return;if(on(e,e.type)!==false)id=n(e)});
+   c.listen(['pointermove','pointerup','pointercancel'],e=>{if(id===null||n(e)!==id)return;if(e.type!=='pointermove')id=null;else if(paused)return;if(!ended)on(e,paused?'pointercancel':e.type)})},
   pt(e){const r=svg.getBoundingClientRect(),s=Math.min(r.width/W,r.height/H)||1;return{x:(e.clientX-r.left-(r.width-W*s)/2)/s,y:(e.clientY-r.top-(r.height-H*s)/2)/s}},
   // a row of answer buttons along the bottom
   choices(list,fn,y=370,h=58){const w=(328-(list.length-1)*12)/list.length;return list.map((o,i)=>{const tx=o.t&&L(o.t),x=16+i*(w+12),e=c.add(`<g class="btn"><rect x="${x}" y="${y+5}" width="${w}" height="${h}" rx="18" fill="${k.d}"/><g class="cap"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="18" fill="#fff"/>${o.svg?Art.at(x+w/2,y+h/2,o.svg):Art.T(x+w/2,y+h/2+7,tx,tx.length>8&&w<110?17:20,INK,600)}</g></g>`);c.tap(e,()=>fn(o.v??i),L(o.label||o.t));return e})},
@@ -60,7 +73,7 @@ function play(g,rank,host,done,o={}){
   rounds(n,fn){c.total=n;c.next=()=>{if(ended)return;if(round>=n)return finish();round++;hud();fn(round)};c.next()},
   finish:()=>finish()
  };
- function pop(x,y,t,cl){if(typeof t!=='string')return;t=L(t);const e=c.add(`<g transform="translate(${Math.max(46,Math.min(314,x))} ${Math.max(40,y)})"><g class="pop ${cl}"><rect x="${-14-t.length*5.6}" y="-17" width="${28+t.length*11.2}" height="32" rx="16"/><text y="6" text-anchor="middle" font-size="18" font-weight="700">${t}</text></g></g>`,fx);setTimeout(()=>e.remove(),750)}
+ function pop(x,y,t,cl){if(typeof t!=='string')return;t=L(t);const m=Math.min(180,18+t.length*5.6),e=c.add(`<g transform="translate(${Math.max(m,Math.min(W-m,x))} ${Math.max(40,y)})"><g class="pop ${cl}"><rect x="${-14-t.length*5.6}" y="-17" width="${28+t.length*11.2}" height="32" rx="16"/><text y="6" text-anchor="middle" font-size="18" font-weight="700">${t}</text></g></g>`,fx);setTimeout(()=>e.remove(),750)}
  // practice: after a miss or a long think, ring the right answer if the game can point at one
  let stuck=0,ring=null,passed=false;const unhint=()=>{ring?.classList.remove('hint');ring=null};
  const hint=()=>{try{const e=c.ans.ok?.();if(e?.classList&&e!==ring){unhint();ring=e;e.classList.add('hint')}else if(!e)unhint()}catch{}};
@@ -96,10 +109,10 @@ function play(g,rank,host,done,o={}){
   over.innerHTML=`<div class="box"><h2>${L('Paused')}</h2><button class="cta" id="resume">${L('Keep playing')}</button>${o.secs?'':`<button class="ghost" id="again">${L('Start over')}</button>`}<button class="ghost" id="quit">${L('Leave the game')}</button></div>`;over.hidden=false;
   q('#resume').onclick=()=>{Snd.wake();if(early)return count(3);over.hidden=true;over.innerHTML='';paused=false;last=0;raf=requestAnimationFrame(loop)};if(q('#again'))q('#again').onclick=()=>play(g,rank,host,done,o);q('#quit').onclick=()=>{stop();done(null)};q('#resume').focus()}
  q('#pause').onclick=pause;if(prac)q('#skip').onclick=()=>{stop();done({practice:true,skipped:true})};
- const onKey=e=>{if(e.key==='Escape'){const r=q('#resume');r?r.click():pause();return}if(paused||ended||e.metaKey||e.ctrlKey||e.altKey)return;const f=keys[e.key]||keys[e.key.toLowerCase()]||(/^[a-z]$/i.test(e.key)&&keys.letter);if(f){e.preventDefault();f(e.key.toLowerCase())}};
+ const onKey=e=>{if(e.key==='Escape'){const r=q('#resume');r?r.click():pause();return}if(paused||ended||e.metaKey||e.ctrlKey||e.altKey)return;const f=keys[e.key]||keys[e.key.toLowerCase()]||(/^[a-z]$/i.test(e.key)&&keys.letter);if(f){e.preventDefault();if(!e.repeat||again||e.key==='Backspace')f(e.key.toLowerCase())}};
  const onHide=()=>{if(document.hidden)pause()};
  document.addEventListener('keydown',onKey);document.addEventListener('visibilitychange',onHide);
- const me=cur={c,practice:prac,tick,pause,finish,useSpark,kill(){ended=true;c.off?.();clearTimeout(me.t);cancelAnimationFrame(raf);document.removeEventListener('keydown',onKey);document.removeEventListener('visibilitychange',onHide)}};
+ const me=cur={c,practice:prac,tick,pause,finish,useSpark,kill(){ended=true;for(const f of cleanup)f();clearTimeout(me.t);cancelAnimationFrame(raf);document.removeEventListener('keydown',onKey);document.removeEventListener('visibilitychange',onHide)}};
  if(useSpark){over.hidden=false;over.innerHTML=`<div class="box"><svg class="sp" viewBox="-20 -20 40 40"><path d="M0 -17L4.500 -4.500L17 0L4.500 4.500L0 17L-4.500 4.500L-17 0L-4.500 -4.500Z" fill="#ffe27a" stroke="${INK}" stroke-width="2.500" stroke-linejoin="round"/></svg><h2>${L('Bonus card')}</h2><p>${L('A spark will flash in the top corner while you play. Count the flashes for 15% extra points.')}</p><button class="cta" id="okb">${L('Got it')}</button></div>`;q('#okb').onclick=()=>{Snd.wake();count(3)}}
  else count(3);
 }
