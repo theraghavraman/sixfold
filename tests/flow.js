@@ -19,7 +19,7 @@ async function main(){
   c.score=c.g.target;c.right=9;c.finish();await sleep(60);$('[data-n]')?.click();
   for(let k=0;k<100&&w.App.view!=='result';k++)await sleep(5);
   assert.equal(w.App.view,'result');$('#nextb').click()}
- assert.equal(w.App.view,'done');$('[data-go=today]').click();assert.match($('h1').textContent,/Workout done/);assert.equal(w.Store.streak(),1);await sleep(100);
+ assert.equal(w.App.view,'done');$('[data-go=today]').click();assert.match($('h1').textContent,/six are done/);assert.equal(w.Store.streak(),1);await sleep(100);
  assert.equal(w.Store.sync,'synced');const doc=[...db.m].find(([k])=>k.includes('plays-'));assert.equal(doc[1].plays.length,6);
  // another device with nothing saved locally sees everything
  const b=boot({db,user});await sleep(120);assert.equal(b.w.App.view,'today');assert.equal(b.w.Store.plays.length,6);
@@ -33,7 +33,7 @@ async function main(){
  assert(e.w.Store.total()>0&&e.w.Store.total()<1000);for(const v of['progress','you','games','today'])e.w.App.show(v);
  // each extra workout holds as many games as its label says, whichever skill is lowest
  for(const low of Object.keys(e.w.Art.SK)){const g=boot();g.w.Engine.G.forEach(x=>g.w.Store.add(x.id,{score:x.skill===low?50:x.target,right:9,wrong:0,best:9}));const X=g.w.Store.extra,sk=l=>l.map(x=>x.skill);
-  assert.deepEqual(sk(X.weak()),Array(4).fill(low),'weak spot is four games of '+low);assert.equal(X.break().length,3);assert.deepEqual(sk(X.memory()),Array(5).fill('memory'));assert.equal(X.low().length,4);assert.equal(new Set(sk(X.full())).size,7);errs.push(...g.errs)}
+  assert.equal(g.w.Store.lowest(),low);assert.deepEqual(sk(X.grow(low)),Array(4).fill(low),'a petal is four games of '+low);assert.equal(X.fresh().length,3);assert.equal(X.rematch().length,3);assert.equal(new Set(X.relay().map(x=>x.id)).size,5);errs.push(...g.errs)}
  // reset clears this device and the others
  // the Android Back button: pause, leave, and step back through the screens
  {const A=c.w.App,d=c.w.document,o=s=>d.querySelector('#over '+s);A.show('today');assert.equal(A.back(),false);A.show('games');assert.equal(A.back(),true);assert.equal(A.view,'today');
@@ -45,7 +45,7 @@ async function main(){
  const d=boot({db,user});await sleep(120);assert.equal(d.w.Store.plays.length,0,'reset holds on other devices');assert.equal(d.w.Store.me.goals.length,2);
  // damaged local data
  const f=boot({store:{me:{setup:true,goals:['memory']},plays:[[1,'nope',3],['x'],null,[Date.now(),'glow',500,3,1,3]]}});assert.equal(f.w.Store.plays.length,1);
- for(const p of Object.keys(f.w.Store.extra)){const x=f.w.Store.extra[p]();assert(x.length>=3&&x.every(Boolean),p)}
+ for(const p of Object.keys(f.w.Store.extra)){const x=f.w.Store.extra[p]('memory');assert(x.length>=3&&x.every(Boolean),p)}
  for(const x of [b,c,d,e,f])errs.push(...x.errs);
  console.log('flow ok, script errors:',errs.length,errs.slice(0,3).join('\n'));process.exit()}
 main().catch(e=>{console.error(e);process.exit(1)});

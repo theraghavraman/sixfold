@@ -1,6 +1,6 @@
 // More problem solving and language games, plus one each for emotion and coordination.
 {
-const {G,R,pick,shuffle}=Engine,{SHAPE,at,T,INK,face}=Art,{range,clamp,ttl,move,btn}=Engine.lib,{words,need,VAL,BAG,TW,NEAR}=Engine.lang;
+const {G,R,pick,shuffle}=Engine,{SHAPE,at,T,INK,face}=Art,{range,clamp,ttl,move,btn}=Engine.lib,{words,need,VAL,BAG,TW,clash,reach}=Engine.lang;
 
 // ---- problem solving
 const PC=['#ffe27a','#ff8e76','#8fe3ff','#aee8c3','#d9c3ff','#ffb7d8','#fff'];
@@ -8,7 +8,7 @@ const PC=['#ffe27a','#ff8e76','#8fe3ff','#aee8c3','#d9c3ff','#ffb7d8','#fff'];
 const cut=(w,h)=>{for(;;){const id=Array(w*h).fill(-1),ps=[],nb=i=>[i%w&&i-1,i%w<w-1&&i+1,i>=w&&i-w,i<w*(h-1)&&i+w].filter((v,j)=>v!==false&&(j!==0||i%w)&&(j!==2||i>=w));
   for(;;){const s=id.findIndex(v=>v<0);if(s<0)break;const p=[s],z=3+R(3);id[s]=ps.length;while(p.length<z){const o=[...new Set(p.flatMap(nb))].filter(v=>id[v]<0);if(!o.length)break;const v=pick(o);id[v]=ps.length;p.push(v)}ps.push(p)}
   if(ps.every(p=>p.length>2))return ps}};
-G.push({id:'blocks',name:'Fill the Frame',skill:'problem',secs:120,target:3200,blurb:'Fit every piece into the frame with no gaps',
+G.push({id:'blocks',name:'Fill the Frame',skill:'problem',secs:120,blurb:'Fit every piece into the frame with no gaps',
  how:['Drag the pieces up into the frame.','They all fit, and none of them needs turning.','Drag a piece out again if it is in the way.'],
  run(c){c.base=100;c.auto=0;let act=null,ps=[],w,h,s,ox,oy;const deal=()=>{const L=c.lv;[w,h]=[[3,3],[4,3],[4,4],[5,4],[5,5],[6,5]][Math.min(5,Math.floor(L/1.5))];s=Math.min(50,262/h,320/w);ox=180-w*s/2;oy=54+(268-h*s)/2;const cutp=cut(w,h);
    c.draw(T(180,36,'Fill the frame',20,'#fff',600)+`<rect x="${ox-8}" y="${oy-8}" width="${w*s+16}" height="${h*s+16}" rx="14" fill="${c.k.d}"/>${range(w*h).map(i=>`<rect x="${ox+(i%w)*s+1.5}" y="${oy+Math.floor(i/w)*s+1.5}" width="${s-3}" height="${s-3}" rx="6" fill="#ffffff1c"/>`).join('')}<g id="ps"></g>`);const g=c.el.querySelector('#ps');
@@ -22,14 +22,14 @@ G.push({id:'blocks',name:'Fill the Frame',skill:'problem',secs:120,target:3200,b
    else if(act&&t==='pointermove'){act.x=p.x-act.gx;act.y=p.y-act.gy-act.lift;move(act.e,act.x,act.y)}else if(act&&t!=='pointermove'){const o=act;act=null;drop(o,Math.round((o.x-ox)/s),Math.round((o.y-oy)/s))}});
   c.ans={lock:false,place:()=>{const o=ps.find(p=>!p.on);if(o)drop(o,...o.sol)}};deal()}});
 
-G.push({id:'bigger',name:'Worth More',skill:'problem',secs:45,spark:true,target:7500,blurb:'The biggest ball is not always the biggest number',
+G.push({id:'bigger',name:'Worth More',skill:'problem',secs:45,spark:true,blurb:'The biggest ball is not always the biggest number',
  how:['Each ball holds a number or a sum.','Tap the one that is worth the most.','Ignore how large the ball is. It means nothing.'],
  run(c){c.base=60;const ex=(v,L)=>{const r=R(L<2?1:L<5?3:5);if(r===1&&v>2){const a=1+R(v-1);return `${v-a}+${a}`}if(r===2){const a=1+R(9);return `${v+a}−${a}`}if(r===3){for(const a of shuffle([2,3,4,5,6]))if(v%a===0&&v/a<13&&v/a>1)return `${a}×${v/a}`}if(r===4&&v<13){const a=2+R(4);return `${v*a}÷${a}`}return String(v)};
   const deal=()=>{const L=c.lv,n=L<3?2:3,gap=Math.max(1,9-L),base=4+R(12+L*4),vs=[base];while(vs.length<n){const v=base+(R(2)?1:-1)*(1+R(gap+(vs.length-1)*2));if(v>0&&!vs.includes(v))vs.push(v)}const top=vs.indexOf(Math.max(...vs)),zs=shuffle(n===2?[52,86]:[44,60,78]),sp=n===2?[[104,150],[246,290]]:[[92,120],[262,196],[110,322]],od=shuffle(range(n));let open=true;
    if(Math.random()<.6){const j=zs.indexOf(Math.max(...zs));if(j===top){const q=(top+1)%n;[zs[j],zs[q]]=[zs[q],zs[j]]}}
    c.draw(T(180,36,'Which is worth the most?',20,'#fff',600));const es=vs.map((v,i)=>{const[x,y]=sp[od[i]],r=zs[i],t=ex(v,L),yy=y+16;return c.tap(c.add(`<g class="in"><circle cx="${x+3}" cy="${yy+6}" r="${r}" fill="${c.k.d}"/><circle class="face" cx="${x}" cy="${yy}" r="${r}" fill="${PC[(i*2+v)%7]}"/><path d="M${x-r*.68} ${yy-r*.3}A${r*.74} ${r*.74} 0 0 1 ${x-r*.2} ${yy-r*.71}" stroke="#fff" stroke-width="6" opacity=".7" fill="none" stroke-linecap="round"/>${T(x,yy+11,t,t.length>4?24:32,INK)}</g>`),()=>{if(!open)return;open=false;c.ans={};i===top?c.good(x,yy-r):c.bad(x,yy-r);c.after(i===top?130:420,deal)},t)});c.ans={ok:()=>es[top],no:()=>es[(top+1)%n]}};deal()}});
 
-G.push({id:'slide',name:'Slide Home',skill:'problem',secs:120,target:2200,blurb:'Slide the tiles back into order',
+G.push({id:'slide',name:'Slide Home',skill:'problem',secs:120,blurb:'Slide the tiles back into order',
  how:['One space is empty. Tap a tile beside it to slide it over.','Put the numbers in order, with the space at the end.','Each board is mixed up a little more than the last.'],
  run(c){c.base=100;c.auto=0;const n=3,s=104;const xy=i=>[24+(i%n)*s,72+Math.floor(i/n)*s];const deal=()=>{let b=[1,2,3,4,5,6,7,8,0],h=[],last=-1,k=3+Math.floor(c.lv*1.8);const nb=z=>[z%n&&z-1,z%n<n-1&&z+1,z>=n&&z-n,z<n*(n-1)&&z+n].filter((v,j)=>v!==false&&(j!==0||z%n)&&(j!==2||z>=n));
     while(h.length<k){const z=b.indexOf(0),v=pick(nb(z).filter(q=>q!==last));[b[z],b[v]]=[b[v],0];h.push(z);last=z}let open=true,moves=0;
@@ -40,7 +40,7 @@ G.push({id:'slide',name:'Slide Home',skill:'problem',secs:120,target:2200,blurb:
 
 // boards made ahead of time by tests/mkgates.js, easiest first. 36 squares, A is the cart, the gate is right of row three
 const GATES=(window.GATES||'').split(' ').filter(Boolean);
-G.push({id:'gatehouse',name:'Gatehouse',skill:'problem',secs:150,target:4000,blurb:'Clear the yard so the cart can roll out',
+G.push({id:'gatehouse',name:'Gatehouse',skill:'problem',secs:150,blurb:'Clear the yard so the cart can roll out',
  how:['Stones slide only along their own length.','Drag them aside to clear the way.','Roll the red cart out through the gate on the right.'],
  run(c){c.base=100;c.auto=0;const s=52,ox=20,oy=74;let used=new Set(),act=null,bl=[],open=true;
   const parse=t=>{const m={};[...t].forEach((q,i)=>{if(q!=='.')(m[q]??=[]).push(i)});return Object.entries(m).map(([k,v])=>({k,h:v[1]-v[0]===1,n:v.length,x:v[0]%6,y:Math.floor(v[0]/6)}))};
@@ -54,7 +54,7 @@ G.push({id:'gatehouse',name:'Gatehouse',skill:'problem',secs:150,target:4000,blu
   let st=0;c.drag((e,t)=>{const p=c.pt(e);if(t==='pointerdown'){if(act)st=act.h?p.x:p.y}else if(act&&t==='pointermove'){const[a,b]=span(act);act.d=clamp((act.h?p.x:p.y)-st,a*s,b*s);put(act,act.d)}else if(act&&t!=='pointermove'){const o=act;act=null;done(o,Math.round((o.d||0)/s));o.d=0}});
   c.ans={open:()=>open,board:()=>bl.map(o=>({k:o.k,h:o.h,n:o.n,x:o.x,y:o.y})),slide:(k,d)=>done(bl.find(o=>o.k===k),d)};deal()}});
 
-G.push({id:'meteor',name:'Close Call',skill:'problem',secs:60,target:22000,blurb:'Stop the rocks that will hit, let the rest fly by',
+G.push({id:'meteor',name:'Close Call',skill:'problem',secs:60,blurb:'Stop the rocks that will hit, let the rest fly by',
  how:['Rocks drift across space in straight lines.','Tap the ones heading for your planet.','Leave the ones that will miss. A near miss is worth extra.'],
  run(c){c.base=70;const X=180,Y=228,RR=44;let it=[],sp=300;const stars=range(34).map(()=>`<circle cx="${R(760)-200}" cy="${R(700)-130}" r="${1+R(2)}" fill="#fff" opacity=".6"/>`).join('');
   c.draw(`<rect x="-400" y="-400" width="1160" height="1300" fill="#0f2247"/>${stars}<g id="ms"></g><circle cx="${X}" cy="${Y}" r="${RR+13}" fill="#6b97ff" opacity=".22"/><circle cx="${X}" cy="${Y}" r="${RR}" fill="#2c8be3"/><path d="M${X-38} ${Y-20}Q${X-16} ${Y-42} ${X+2} ${Y-30}T${X-8} ${Y-4}T${X-40} ${Y+6}ZM${X+8} ${Y+4}Q${X+34} ${Y-8} ${X+40} ${Y+10}Q${X+26} ${Y+36} ${X+8} ${Y+30}Z" fill="#63c27a"/><path d="M${X+RR} ${Y}A${RR} ${RR} 0 0 1 ${X-22} ${Y+38}A52 52 0 0 0 ${X+RR} ${Y}Z" fill="#0f2247" opacity=".35"/>`);const g=c.el.querySelector('#ms');
@@ -65,7 +65,7 @@ G.push({id:'meteor',name:'Close Call',skill:'problem',secs:60,target:22000,blurb
    for(const o of[...it]){const s=dt/1000;o.x+=o.dx*o.v*s;o.y+=o.dy*o.v*s;move(o.e,o.x,o.y);const d=Math.hypot(o.x-X,o.y-Y),past=(o.x-X)*o.dx+(o.y-Y)*o.dy;if(d<RR+o.r-2){c.bad(X,Y-60,'Hit');o.e.remove();gone(o)}else if(past>60&&!o.paid){o.paid=true;if(o.b<RR+o.r+30)c.good(o.x,o.y,.8);else c.good(o.x,o.y,.4)}else if(past>330){o.e.remove();gone(o)}}});
   c.ans={it:()=>it}}});
 
-G.push({id:'stream',name:'Number Stream',skill:'problem',secs:75,target:6500,blurb:'Finish each sum before it floats away',
+G.push({id:'stream',name:'Number Stream',skill:'problem',secs:75,blurb:'Finish each sum before it floats away',
  how:['Sums float past with one card missing.','Drag a card from the tray into the gap.','Or tap a card to put it in the sum that is about to leave.'],
  run(c){c.base=85;c.auto=3;let eq=[],tray=[],sp=0,lane=0,act=null;const OPS={'+':(a,b)=>a+b,'−':(a,b)=>a-b,'×':(a,b)=>a*b};
   c.draw(`<rect x="-400" y="34" width="1160" height="238" fill="${c.k.d}"/><path d="M-400 153H760" stroke="${c.k.k}" stroke-width="5"/><g id="eq"></g><g id="ty"></g>`);const eg=c.el.querySelector('#eq'),ty=c.el.querySelector('#ty'),slot=i=>[16+i*67,322];
@@ -83,7 +83,7 @@ G.push({id:'stream',name:'Number Stream',skill:'problem',secs:75,target:6500,blu
 const LINES=(()=>{const o=[];for(let y=0;y<9;y++)for(let x=0;x<4;x++)for(const[a,b]of[[1,0],[0,1],[1,1],[1,-1]]){const ex=x+3*a,ey=y+3*b;if(ex<4&&ey>=0&&ey<9)o.push([0,1,2,3].map(i=>(y+i*b)*4+x+i*a))}return o})();
 const wins=(b,p)=>LINES.find(l=>l.every(i=>b[i]===p)),rate=(b,p)=>{let s=0;for(const l of LINES){let m=0,o=0;for(const i of l)b[i]===p?m++:b[i]&&o++;if(!o)s+=[0,1,6,30,9999][m];else if(!m)s-=[0,1,7,42,9999][o]}return s};
 const best4=(b,p,noise)=>{const e=range(36).filter(i=>!b[i]);let m=-1e9,k=e[0];for(const i of e){b[i]=p;let v=wins(b,p)?1e6:rate(b,p);if(v<1e6){const q=3-p,w=e.find(j=>{if(j===i)return false;b[j]=q;const z=wins(b,q);b[j]=0;return z});if(w!==undefined)v-=5000}b[i]=0;v+=Math.random()*noise;if(v>m){m=v;k=i}}return k};
-G.push({id:'line',name:'Four Across',skill:'problem',secs:0,rounds:3,target:2800,blurb:'Get four in a row before the other side does',
+G.push({id:'line',name:'Four Across',skill:'problem',secs:0,rounds:3,blurb:'Get four in a row before the other side does',
  how:['Take turns to place a piece on any empty square.','Four in a row wins: across, down or slanting.','Three games. Quick wins are worth more.'],
  run(c){c.base=100;c.auto=0;c.rounds(3,r=>{const b=Array(36).fill(0),s=42,ox=96,oy=48;let turn=r%2?1:2,over=false,n=0;c.draw('');ttl(c,turn===1?'Your turn':'Their turn',32);c.add(`<rect x="${ox-10}" y="${oy-8}" width="${4*s+20}" height="${9*s+16}" rx="18" fill="${c.k.d}"/>`);
    const xy=i=>[ox+(i%4+.5)*s,oy+(Math.floor(i/4)+.5)*s],es=range(36).map(i=>{const[x,y]=xy(i);const e=c.add(`<rect x="${x-s/2}" y="${y-s/2}" width="${s}" height="${s}" fill="transparent"/><circle class="face" cx="${x}" cy="${y}" r="16.500" fill="#ffffff24"/>`);c.tap(e,()=>{if(turn===1&&!over&&!b[i])put(i,1)},`Row ${Math.floor(i/4)+1}, column ${i%4+1}`);return e});
@@ -99,7 +99,7 @@ const chain=(c,{at:pos,rad,near,done,paint})=>{let sel=[],dn=false,moved=false;c
  c.drag((e,t)=>{const p=c.pt(e),i=hit(p);if(t==='pointerdown'){if(i<0)return;dn=true;moved=false;const l=sel[sel.length-1];if(sel.length&&i===l){dn=false;return send()}if(sel.includes(i))sel=sel.slice(0,sel.indexOf(i)+1);else if(sel.length&&near(l,i))sel.push(i);else sel=[i];paint(sel)}
   else if(t==='pointermove'){if(!dn||i<0)return;const l=sel[sel.length-1];if(i===l)return;moved=true;if(i===sel[sel.length-2])sel.pop();else if(!sel.includes(i)&&near(l,i))sel.push(i);else return;Engine.Snd.tone(400+sel.length*40,.04,'triangle',.06);paint(sel)}
   else{if(dn&&moved)send();dn=false}});c.keys({enter:send});return{send,set:s=>{sel=s;paint(sel)}}};
-G.push({id:'swipe',name:'Letter Trail',skill:'language',secs:90,target:2400,blurb:'Swipe through neighbouring letters to make words',
+G.push({id:'swipe',name:'Letter Trail',skill:'language',secs:90,blurb:'Swipe through neighbouring letters to make words',
  how:['Swipe from letter to letter in any direction to spell a word.','Score is word length times the value of its letters.','Used letters fall away and new ones take their place.'],
  run(c){c.base=10;c.auto=0;const n=5,s=65,l=Array(25).fill(''),xy=i=>[18+(i%n+.5)*s,82+(Math.floor(i/n)+.5)*s];c.draw(`<rect x="16" y="12" width="328" height="50" rx="16" fill="${c.k.d}"/><text id="wd" x="180" y="47" text-anchor="middle" font-size="28" font-weight="700" fill="#fff"></text><g id="tl"></g><path id="ln" fill="none" stroke="#ffe27a" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity=".75" pointer-events="none"/><g id="tx" pointer-events="none"></g>`);const tl=c.el.querySelector('#tl'),tx=c.el.querySelector('#tx'),ln=c.el.querySelector('#ln'),wd=c.el.querySelector('#wd');
   const letter=()=>{const v=l.filter(q=>q&&'aeiou'.includes(q)).length,rare=l.filter(q=>VAL[q]>3).length;for(let t=0;t<9;t++){const q=v<8?pick([...'aaeeeeiioou']):v>11?pick([...'bcdfghklmnprsttw']):pick([...BAG]);if(l.filter(z=>z===q).length<3&&(VAL[q]<4||rare<4&&!l.includes(q)))return q}return pick([...'rstnl'])};
@@ -110,9 +110,9 @@ G.push({id:'swipe',name:'Letter Trail',skill:'language',secs:90,target:2400,blur
    for(let x=0;x<n;x++){const col=range(n).map(y=>y*n+x),keep=col.filter(i=>!s.includes(i)).map(i=>l[i]),k=n-keep.length;if(!k)continue;col.forEach(i=>l[i]='');col.slice(k).forEach((i,j)=>l[i]=keep[j]);col.slice(0,k).forEach(i=>l[i]=letter());col.forEach(i=>draw(i))}paint([])};
   need(c,()=>{c.el.querySelector('.ttl')?.remove();range(25).forEach(i=>{l[i]=letter();draw(i)});const h=chain(c,{at:()=>range(25).map(xy),rad:27,near,done,paint});c.ans={l,near,go:s=>{h.set(s);h.send()}}})}});
 
-G.push({id:'alike',name:'In Other Words',skill:'language',secs:75,target:4500,blurb:'Spell a word that means the same',
+G.push({id:'alike',name:'In Other Words',skill:'language',secs:75,blurb:'Spell a word that means the same',
  how:['Read the word at the top.','Tap the letters to spell another word that means the same.','The bin clears your letters. Skip gives you a new word.'],
- run(c){c.base=90;c.auto=2;const late=[];const deal=()=>{const lo=Math.min(TW.length-40,c.lv*5),t=pick(TW.slice(lo,lo+36).filter(p=>p.every(w=>w.length<10)&&!late.includes(p[0])));late.unshift(t[0]);late.length=Math.min(late.length,20);const f=R(2),q=t[f],a=t[1-f],ex=Math.min(3,1+Math.floor(c.lv/3)),l=shuffle([...a,...range(ex).map(()=>pick([...'aeiorstnldm']))]),n=l.length,nx=Math.min(6,Math.ceil(n/2)),s=Math.min(62,336/nx);let sel=[],open=true;
+ run(c){c.base=90;c.auto=2;const late=[];const deal=()=>{const t=pick(reach(TW,c.lv).filter(p=>p.every(w=>w.length<10)&&!late.includes(p[0])));late.unshift(t[0]);late.length=Math.min(late.length,30);const f=R(2),q=t[f],a=t[1-f],ex=Math.min(3,1+Math.floor(c.lv/3)),l=shuffle([...a,...range(ex).map(()=>pick([...'aeiorstnldm']))]),n=l.length,nx=Math.min(6,Math.ceil(n/2)),s=Math.min(62,336/nx);let sel=[],open=true;
    const bw=Math.min(40,330/a.length);c.draw(T(180,34,'Another word for',19,'#fff',600)+`<rect x="28" y="48" width="304" height="76" rx="24" fill="${c.k.d}"/>${T(180,99,q,q.length>10?30:38,'#ffe27a')}<g id="bx"></g>`);const bx=c.el.querySelector('#bx');
    const show=v=>bx.innerHTML=[...a].map((_,i)=>{const x=180-a.length*bw/2+i*bw;return `<rect x="${x+2}" y="146" width="${bw-4}" height="50" rx="10" fill="${v?'#ffe27a':sel[i]!=null?'#fff':'#ffffff33'}"/>${sel[i]!=null||v?T(x+bw/2,182,(v?a[i]:l[sel[i]]).toUpperCase(),Math.min(28,bw*.75),INK):''}`}).join('');show();
    const es=l.map((q2,i)=>{const row=Math.floor(i/nx),cnt=row?n-nx:nx,x=180-cnt*s/2+(i%nx)*s+3,y=218+row*68;return c.tap(c.add(btn(x,y,s-6,58,'#fff',c.k.d,T(x+(s-6)/2,y+40,q2.toUpperCase(),29,INK))),()=>add(i),q2)});
@@ -120,21 +120,19 @@ G.push({id:'alike',name:'In Other Words',skill:'language',secs:75,target:4500,bl
    const bin=`<g transform="translate(0 1)"><path d="M-9 -7H9L7 12H-7Z" fill="${INK}"/><path d="M-13 -11H13M-4 -14H4" stroke="${INK}" stroke-width="4" stroke-linecap="round"/></g>`;c.choices([{svg:bin,label:'Clear letters',v:0},{t:'Skip',v:1}],v=>v?skip():clear(),372,50);
    c.keys({backspace:()=>{if(sel.length&&open){es[sel.pop()].style.opacity=1;show()}},letter:k=>{const i=l.findIndex((z,j)=>z===k&&!sel.includes(j));if(i>=0)add(i)}});c.ans={spell:()=>{for(const k of a)add(l.findIndex((z,j)=>z===k&&!sel.includes(j)))}}};deal()}});
 
-const OPP='hot cold|big small|up down|day night|open shut|fast slow|happy sad|rich poor|early late|empty full|first last|hard soft|heavy light|high low|inside outside|left right|loud quiet|old new|push pull|rough smooth|safe dangerous|strong weak|tall short|thick thin|true false|wet dry|win lose|wide narrow|buy sell|arrive leave|laugh cry|remember forget|north south|love hate|life death|give take|begin end|brave afraid|clean dirty|cheap dear|deep shallow|float sink|friend enemy|question answer|war peace|sweet sour|straight bent|sharp blunt|public private|victory defeat|ancient modern|expand shrink|increase reduce|import export|accept refuse|major minor|permit forbid|scarce plentiful|humble proud|rigid flexible'.split('|').map(x=>x.split(' '));
-const OCON=[['shut','end'],['big','high'],['big','tall'],['small','short'],['small','low'],['tall','high'],['short','low'],['hard','soft'],['fast','early'],['slow','late'],['last','end'],['first','begin'],['begin','open'],['old','ancient'],['new','modern'],['weak','soft'],['strong','hard'],['rough','smooth'],['thick','wide'],['thin','narrow'],['big','wide'],['sad','cry'],['happy','laugh'],['loud','quiet'],['quiet','peace'],['shrink','reduce'],['expand','increase'],['win','victory'],['lose','defeat'],['dear','rich'],['cheap','poor'],['sweet','sour'],['small','narrow'],['small','thin'],['small','minor'],['big','major'],['soft','smooth'],['heavy','strong'],['light','weak'],['bent','flexible'],['straight','rigid'],['hard','rigid'],['soft','flexible'],['down','low'],['up','high'],['low','deep'],['open','begin'],['arrive','begin'],['leave','end'],['safe','brave'],['afraid','dangerous'],['light','thin'],['heavy','thick'],['light','dark'],['old','new'],['sharp','thin'],['soft','quiet'],['hard','loud'],['remember','forget'],['deep','loud'],['friend','love'],['enemy','hate'],['short','late'],['full','fat'],['sharp','smooth'],['rough','blunt'],['proud','brave'],['humble','quiet'],['take','accept'],['give','accept'],['take','refuse'],['shut','full'],['sink','down'],['float','up'],['high','loud'],['low','quiet'],['right','false'],['right','true'],['open','public'],['permit','accept'],['light','day']];
-const CMP='sun flower|foot ball|rain coat|tooth brush|book shelf|snow man|star fish|pan cake|butter fly|fire wood|note book|sand box|water melon|door bell|key board|lip stick|back pack|cup board|grass hopper|jelly fish|air port|bath room|birth day|earth quake|finger nail|gold smith|hair cut|wind mill|week end|class mate|eye lash|news paper|pop corn|rail way|sea shell|tea spoon|wheel chair|honey moon|straw berry|thunder storm'.split('|').map(x=>x.split(' '));
-G.push({id:'clouds',name:'Cloud Pairs',skill:'language',secs:60,target:8000,blurb:'Bring the words that belong together together',
+const OPP=PAIRS.opposite,CMP=PAIRS.join;
+G.push({id:'clouds',name:'Cloud Pairs',skill:'language',secs:60,blurb:'Bring the words that belong together together',
  how:['The rule is at the top: same, opposite or one word.','Drag a cloud onto its partner, or tap one and then the other.','Pair them all and the sky fills up again.'],
- run(c){c.base=75;c.auto=3;let cl=[],act=null,rule=0,first=null;const near=(a,b)=>NEAR.some(p=>p.includes(a)&&p.includes(b)),ocon=(a,b)=>OCON.some(p=>p.includes(a)&&p.includes(b));
-  const RU=[['Same meaning',TW,(p,q)=>p.some(a=>q.some(b=>near(a,b)))||near(p[0],q[0])],['Opposites',OPP,(p,q)=>p.some(a=>q.some(b=>ocon(a,b)))],['Make one word',CMP,(p,q)=>{const D=words();return[p[0]+q[1],q[0]+p[1],p[1]+q[0],q[1]+p[0],p[0]+q[0],q[0]+p[0],p[1]+q[1],q[1]+p[1]].some(w=>D?.has(w))||p[1]===q[1]||p[0]===q[0]}]];
-  const deal=()=>{const L=c.lv;rule=L<1?1:R(3);const[t,li,cf]=RU[rule],k=L<3?3:L<7?4:5,lo=rule===2?0:Math.min(li.length-24,Math.floor(L*(rule?2.6:4))),ps=[];for(const p of shuffle(li.slice(lo,rule===2?undefined:lo+28))){if(ps.length===k)break;if(p.every(w=>w.length<11)&&ps.every(q=>!cf(p,q)))ps.push(p)}
+ run(c){c.base=75;c.auto=3;let cl=[],act=null,rule=0,first=null,late=[];
+  const RU=[['Same meaning',TW,(p,q)=>clash('same',p,q)],['Opposites',OPP,(p,q)=>clash('opposite',p,q)],['Make one word',CMP,(p,q)=>{const D=words();return[p[0]+q[1],q[0]+p[1],p[1]+q[0],q[1]+p[0],p[0]+q[0],q[0]+p[0],p[1]+q[1],q[1]+p[1]].some(w=>D?.has(w))||p[1]===q[1]||p[0]===q[0]}]];
+  const deal=()=>{const L=c.lv;rule=L<1?1:R(3);const[t,li,cf]=RU[rule],k=L<3?3:L<7?4:5,ps=[];for(const p of shuffle(rule===2?li:reach(li,L)).sort((a,b)=>late.includes(a)-late.includes(b))){if(ps.length===k)break;if(p.every(w=>w.length<11)&&ps.every(q=>!cf(p,q)))ps.push(p)}late=[...ps,...late].slice(0,24);
    c.draw(`<rect x="-400" y="58" width="1160" height="1000" fill="#8f63dc"/><path d="M-400 440V400Q20 360 110 398T260 392T760 390V840H-400Z" fill="#6a38bd"/>`);c.add(`<g class="in"><rect x="60" y="6" width="240" height="44" rx="22" fill="#ffe27a"/>${T(180,35,t,20,INK)}</g>`);const spots=shuffle(range(10)).slice(0,ps.length*2);cl=shuffle(ps.flatMap((p,i)=>p.map(w=>[w,i]))).map(([w,i],j)=>{const p=spots[j],x=94+(p%2)*172+R(12)-6,y=98+Math.floor(p/2)*68+(p%2?12:0),r=Math.min(76,26+w.length*5.6),o={w,i,x,y,hx:x,hy:y,r};o.e=c.add(`<g class="in"><path d="M${-r+6} 24Q${-r-14} 22 ${-r-8} 4Q${-r-2} -12 ${-r+14} -10Q${-r*.5} -32 ${-r*.05} -21Q${r*.45} -38 ${r*.62} -14Q${r+10} -16 ${r+10} 6Q${r+8} 24 ${r-8} 24Z" class="face" fill="#fff"/>${T(0,8,w,19,INK,600)}</g>`);o.e.classList.add('tap');o.e.setAttribute('role','button');o.e.setAttribute('aria-label',w);o.e.addEventListener('pointerdown',()=>act={o,m:false});move(o.e,x,y);return o});first=null};
   const tint=(o,f)=>o.e.querySelector('.face').setAttribute('fill',f),home=o=>{o.x=o.hx;o.y=o.hy;move(o.e,o.x,o.y)};
   const join=(a,b)=>{if(a.i===b.i){[a,b].forEach(o=>{o.e.classList.add('popd');cl.splice(cl.indexOf(o),1)});c.good(b.x,b.y-10);if(!cl.length)c.after(300,deal)}else{c.bad(b.x,b.y-10,'Not a pair');home(a);[a,b].forEach(o=>tint(o,'#fff'))}first=null};
   c.drag((e,t)=>{if(!act)return;const p=c.pt(e),o=act.o;if(t==='pointerdown'){act.s=p;o.e.parentNode.appendChild(o.e)}else if(t==='pointermove'){if(act.m||Math.hypot(p.x-act.s.x,p.y-act.s.y)>8){act.m=true;o.x=o.hx+p.x-act.s.x;o.y=o.hy+p.y-act.s.y;move(o.e,o.x,o.y)}}else{const m=act.m;act=null;if(!cl.includes(o))return;if(m){const q=cl.filter(z=>z!==o).map(z=>[Math.hypot((z.x-o.x)*.7,z.y-o.y),z]).sort((a,b)=>a[0]-b[0])[0];if(q&&q[0]<42)join(o,q[1]);else home(o)}else if(first&&first!==o)join(first,o);else if(first===o){tint(o,'#fff');first=null}else{first=o;tint(o,'#ffe27a')}}});
   need(c,deal);c.ans={go:ok=>{const a=cl[0],b=a&&cl.find(z=>z!==a&&(z.i===a.i)===ok);if(b)join(a,b)}}}});
 
-G.push({id:'bridge',name:'Word Bridge',skill:'language',secs:150,target:2200,blurb:'Build crossing words from one marker to the other',
+G.push({id:'bridge',name:'Word Bridge',skill:'language',secs:150,blurb:'Build crossing words from one marker to the other',
  how:['Tap a letter, then a square, to lay out a word. Then press Play.','Words read across or down, and must join the marker or a word already down.','Join the two yellow markers to finish the board.'],
  run(c){c.base=50;c.auto=0;const N=7,s=43,ox=29.5,oy=6;let b,ends,rack,tmp,sel=-1,es=[],rs=[];const xy=i=>[ox+(i%N)*s,oy+Math.floor(i/N)*s];
   const tile=()=>{const v=rack.filter(q=>'aeiou'.includes(q)).length;return v<2?pick([...'aaeeeiou']):v>3?pick([...'bcdfghlmnprsttwy']):pick([...BAG])};
@@ -156,7 +154,7 @@ G.push({id:'bridge',name:'Word Bridge',skill:'language',secs:150,target:2200,blu
 
 const STEMS='con pre str car man sea par mar for per sho tra sta com pla bra pro sto cha cra spa ste und out bea clo dis flo gra hea lea mis pin pos rea sal sco sha sli sta tea tri win'.split(' ');
 const KEYS=['qwertyuiop','asdfghjkl','zxcvbnm'];
-G.push({id:'sprout',name:'Sprout',skill:'language',secs:60,target:3600,blurb:'Grow a plant with every word you can add',
+G.push({id:'sprout',name:'Sprout',skill:'language',secs:60,blurb:'Grow a plant with every word you can add',
  how:['You get the first three letters.','Type the rest to make as many different words as you can.','Longer words grow the plant faster. Endings like -s and -ing help.'],
  run(c){c.base=65;c.auto=0;let stem=pick(STEMS),t='',found=new Set(),h=0;c.draw(`<circle cx="180" cy="120" r="150" fill="#8f63dc" opacity=".45"/><g id="pl"></g><path d="M150 176H210L203 212H157Z" fill="#c2622d"/><rect x="144" y="168" width="72" height="14" rx="6" fill="#d9773f"/><rect x="16" y="222" width="328" height="50" rx="16" fill="${c.k.d}"/><text id="wd" x="180" y="257" text-anchor="middle" font-size="28" font-weight="700" fill="#fff"></text>`);const pl=c.el.querySelector('#pl'),wd=c.el.querySelector('#wd');
   const show=()=>wd.innerHTML=`<tspan fill="#ffe27a">${stem.toUpperCase()}</tspan>${t.toUpperCase()}`;
@@ -167,12 +165,12 @@ G.push({id:'sprout',name:'Sprout',skill:'language',secs:60,target:3600,blurb:'Gr
    c.tap(c.add(btn(5,386,46,42,'#ffe27a',c.k.d,`<path d="M37 407H20M27 399L19 407L27 415" stroke="${INK}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`)),back,'Delete');c.tap(c.add(btn(309,386,46,42,'#ffe27a',c.k.d,`<path d="M321 408l8 8l15 -18" stroke="${INK}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`)),send,'Enter');
    c.keys({enter:send,backspace:back,letter:type});c.ans={stem:()=>stem,type:w=>{t='';for(const k of w.slice(3))type(k);send()}}})}});
 
-const HUNT=['apple mango lemon grape peach guava papaya melon','tiger zebra camel panda otter lion horse monkey','river ocean desert valley forest island beach','table chair shelf couch mirror carpet lamp','green yellow purple orange white silver brown','bread butter cheese honey sugar pepper rice','pencil paper ruler eraser school teacher','train plane truck bicycle ferry metro','violin guitar drum flute piano trumpet','doctor farmer pilot painter singer baker','winter summer spring autumn monsoon','cricket tennis hockey football chess rugby'].map(x=>x.split(' '));
-G.push({id:'search',name:'Hidden Words',skill:'language',secs:90,target:9000,blurb:'Find the listed words hidden in the grid',
+const HUNT=PAIRS.hunt;
+G.push({id:'search',name:'Hidden Words',skill:'language',secs:90,blurb:'Find the listed words hidden in the grid',
  how:['Look for the words listed at the bottom.','They run in straight lines, and later on backwards too.','Drag from the first letter to the last, or tap both ends.'],
- run(c){c.base=75;c.auto=0;let g,n,s,ox,oy,ws=[],st=-1,cur=-1,dn=false,ln;const xy=i=>[ox+(i%n+.5)*s,oy+(Math.floor(i/n)+.5)*s];
+ run(c){c.base=75;c.auto=0;let themes=[],g,n,s,ox,oy,ws=[],st=-1,cur=-1,dn=false,ln;const xy=i=>[ox+(i%n+.5)*s,oy+(Math.floor(i/n)+.5)*s];
   const deal=()=>{const L=c.lv;n=L<2?6:L<5?7:8;s=324/n;ox=18;oy=14;const dirs=L<1?[[1,0],[0,1]]:L<4?[[1,0],[0,1],[1,1]]:[[1,0],[0,1],[1,1],[1,-1],[-1,0],[0,-1],[-1,-1],[-1,1]],k=Math.min(5,3+Math.floor(L/3));
-   for(;;){g=Array(n*n).fill('');ws=[];for(const w of shuffle(pick(HUNT)).filter(w=>w.length<=n)){if(ws.length===k)break;for(let q=0;q<60;q++){const[a,b]=pick(dirs),x=R(n),y=R(n),ex=x+a*(w.length-1),ey=y+b*(w.length-1);if(ex<0||ey<0||ex>=n||ey>=n)continue;const p=[...w].map((_,i)=>(y+i*b)*n+x+i*a);if(p.every((i,j)=>!g[i]||g[i]===w[j])){p.forEach((i,j)=>g[i]=w[j]);ws.push({w,p,done:false});break}}}if(ws.length===k)break}
+   for(;;){g=Array(n*n).fill('');ws=[];for(const w of shuffle((themes.length?themes:themes=shuffle(HUNT)).pop()).filter(w=>w.length<=n)){if(ws.length===k)break;for(let q=0;q<60;q++){const[a,b]=pick(dirs),x=R(n),y=R(n),ex=x+a*(w.length-1),ey=y+b*(w.length-1);if(ex<0||ey<0||ex>=n||ey>=n)continue;const p=[...w].map((_,i)=>(y+i*b)*n+x+i*a);if(p.every((i,j)=>!g[i]||g[i]===w[j])){p.forEach((i,j)=>g[i]=w[j]);ws.push({w,p,done:false});break}}}if(ws.length===k)break}
    g=g.map(v=>v||pick([...'abcdefghiklmnoprstuwy']));c.draw(`<rect x="12" y="8" width="336" height="336" rx="20" fill="#fff"/><g id="hl"></g><path id="ln" stroke="#ffe27a" stroke-width="${s*.72}" stroke-linecap="round" fill="none"/>${g.map((v,i)=>{const[x,y]=xy(i);return T(x,y+s*.19,v.toUpperCase(),Math.min(30,s*.55),INK,600)}).join('')}<g id="ls"></g>`);ln=c.el.querySelector('#ln');list();st=cur=-1};
   const list=()=>{const w3=k=>ws.slice(k?3:0,k?6:3);c.el.querySelector('#ls').innerHTML=[0,1].map(r=>{const a=w3(r);return a.map((o,i)=>`<g opacity="${o.done?.4:1}">${T(180+(i-(a.length-1)/2)*112,(ws.length>3?378:392)+r*34,o.w,20,o.done?c.k.l:'#ffe27a',600)}</g>`).join('')}).join('')};
   const snap=(a,b)=>{const ax=a%n,ay=Math.floor(a/n);let dx=b%n-ax,dy=Math.floor(b/n)-ay;const m=Math.max(Math.abs(dx),Math.abs(dy));if(!m)return a;const an=Math.round(Math.atan2(dy,dx)/(Math.PI/4))*Math.PI/4,ux=Math.round(Math.cos(an)),uy=Math.round(Math.sin(an));let q=m;while(q&&(ax+ux*q<0||ay+uy*q<0||ax+ux*q>=n||ay+uy*q>=n))q--;return(ay+uy*q)*n+ax+ux*q};
@@ -182,7 +180,7 @@ G.push({id:'search',name:'Hidden Words',skill:'language',secs:90,target:9000,blu
   c.ans={next:()=>{const o=ws.find(q=>!q.done);if(o){st=o.p[0];cur=o.p[o.p.length-1];end()}return !!o}};deal()}});
 
 // ---- emotion
-G.push({id:'bright',name:'Bright Side',skill:'emotion',secs:45,spark:true,target:9500,blurb:'Your eye goes to the happy face, and so does the arrow',
+G.push({id:'bright',name:'Bright Side',skill:'emotion',secs:45,spark:true,blurb:'Your eye goes to the happy face, and so does the arrow',
  how:['Faces appear for a moment. One of them is happy.','They turn into arrows. Look where the happy face was.','Answer with the way that arrow points.'],
  run(c){c.base=60;const sk=['#ffd05c','#ffb38a','#c98b5e','#9ed8c8'],A=d=>`<circle r="22" fill="#fff"/><path d="M-11 0H10M2 -9L11 0L2 9" stroke="${INK}" stroke-width="5.500" fill="none" stroke-linecap="round" stroke-linejoin="round" transform="rotate(${d>0?0:180})"/>`;let open=false,ans=1;c.draw('<g id="fc"></g>');const fc=c.el.querySelector('#fc');ttl(c,'Look for the happy face');
   const bt=c.choices([{svg:`<path d="M14 0H-12M-3 -10L-13 0L-3 10" stroke="${INK}" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,label:'Left',v:-1},{svg:`<path d="M-14 0H12M3 -10L13 0L3 10" stroke="${INK}" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,label:'Right',v:1}],v=>answer(v));
@@ -191,7 +189,7 @@ G.push({id:'bright',name:'Bright Side',skill:'emotion',secs:45,spark:true,target
   const answer=v=>{if(!open)return;open=false;c.ans={};v===ans?c.good(180,80):c.bad(180,80);c.after(140,deal)};c.keys({arrowleft:()=>answer(-1),arrowright:()=>answer(1)});deal()}});
 
 // ---- coordination
-G.push({id:'three',name:'Three Hoppers',skill:'coordination',secs:60,target:10500,blurb:'Three frogs, three fingers, one steady rhythm',
+G.push({id:'three',name:'Three Hoppers',skill:'coordination',secs:60,blurb:'Three frogs, three fingers, one steady rhythm',
  how:['On a phone or tablet, hold a finger on each of the three pads.','Lift a finger to make that frog hop over a log. Put it back to land.','On a computer, press A, S or D, or click a pad, to hop. Land on the gold coins.'],
  run(c){c.base=55;c.auto=6;const X=[70,180,290],CO=['#dc4429','#2c5fe3','#7741cf'];let touch=!!window.matchMedia?.('(pointer:coarse)').matches,held=[0,0,0],up=[touch,touch,touch],h=[0,0,0],it=[],sp=touch?2600:1400,hurt=[0,0,0];
   c.draw(`${X.map(x=>`<path d="M${x-13} 10H${x+13}L${x+44} 336H${x-44}Z" fill="${c.k.d}"/>`).join('')}<g id="it"></g>${X.map(x=>`<ellipse cx="${x}" cy="306" rx="26" ry="9" fill="#000" opacity=".22"/>`).join('')}<g id="fr"></g><g id="pd"></g>`);const ig=c.el.querySelector('#it'),fr=c.el.querySelector('#fr'),pd=c.el.querySelector('#pd');

@@ -121,21 +121,21 @@ atexit.register(save_log)                   # kept even when a check fails
 
 if OLDER:                                   # start in the older version, update it, and carry on
     launch()
-    find('Train six skills', 120)
+    find('Train six skills', 120)            # the words 1.1.1 used
     tap('Start training', scroll=True)
     find('Your workout is ready')
     time.sleep(2)
     adb('install', '-r', sys.argv[1], timeout=300)
     launch()
-    find('Your workout is ready', 90)       # a first visit would show the welcome page again
+    find('Your six are ready', 90)          # a first visit would show the welcome page again
     shot('00-after-update')
     shell(f'pm clear {PKG}')
 
 launch()
-find('Train six skills', 120)
+find('Six quick brain games', 120)
 shot('01-welcome')
-tap('Start training', scroll=True)
-find('Your workout is ready')
+tap('Start playing', scroll=True)
+find('Your six are ready')
 shot('02-today')
 
 open_game('Mental agility', 'True Ink')
@@ -162,7 +162,7 @@ shot('06-result')
 shell(f'am force-stop {PKG}')               # the score must survive a restart
 launch()
 tap('Progress')
-find('Your brain score is')
+find('Your Sixfold score is')
 shot('07-progress-after-restart')
 
 open_game('Coordination', 'Narrow Boat')
@@ -198,7 +198,14 @@ shot('10-sideways-large-text')
 shell('settings put system font_scale 1.0; settings put system user_rotation 0')
 time.sleep(3)
 tap('You')
-find('Sound effects')
+tap('Remind me if I have not played', scroll=True)   # Android asks before the first notification
+for label in ('Allow', 'ALLOW'):
+    if any(l == label for l, _ in nodes()):
+        tap(label)
+        break
+find('At')
+assert PKG in shell('dumpsys alarm'), 'the reminder was not set'
+find('Sound effects', scroll=True)
 shot('11-you')
 tap('Today')
 find('Today’s six')

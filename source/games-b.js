@@ -5,7 +5,7 @@ const ttl=(c,t)=>{let e=c.el.querySelector('.ttl');if(!e){e=c.add('');e.classLis
 const tileT=(x,y,w,h,t,f,lip,z,ink=INK,extra='')=>`<rect x="${x}" y="${y+4}" width="${w}" height="${h}" rx="14" fill="${lip}"/><g class="cap"><rect class="face" x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="${f}"/>${T(x+w/2,y+h/2+z*.36,t,z,ink)}${extra}</g>`;
 
 // ---- problem solving
-G.push({id:'rising',name:'Rising Order',skill:'problem',secs:60,spark:true,target:12000,blurb:'Pop the bubbles from lowest to highest',
+G.push({id:'rising',name:'Rising Order',skill:'problem',secs:60,spark:true,blurb:'Pop the bubbles from lowest to highest',
  how:['Every bubble holds a number.','Pop them in order, lowest first.','Minus numbers and small sums turn up as you improve.'],
  run(c){c.base=40;c.auto=0;const deal=()=>{const L=c.lv,n=Math.min(9,4+Math.floor(L/2)),neg=L>1,sum=L>3,used=new Set(),it=[];while(it.length<n){const v=neg?R(30+L*4)-10:1+R(15+L*5);if(used.has(v))continue;used.add(v);let t=String(v).replace('-','−');if(sum&&Math.random()<.35){const a=1+R(9);t=v-a>=0?`${v-a}+${a}`:`${v+a<0?0:v+a}−${a}`;if(eval2(t)!==v)t=String(v).replace('-','−')}it.push({v,t})}
    const nx=3,ny=Math.ceil(n/nx),cy=370/ny,spots=shuffle([...Array(nx*ny).keys()]);c.draw(T(180,38,'Lowest first',20,'#fff',600)+it.map((o,i)=>{const r=Math.min(49,cy*.44)*(.82+Math.random()*.18),x=10+(spots[i]%3+.5)*113+R(14)-7,y=58+(Math.floor(spots[i]/3)+.5)*cy+R(14)-7;o.x=x;o.y=y;return `<g class="bub"><g class="float" style="animation-delay:${-R(3000)}ms"><circle cx="${x+2}" cy="${y+5}" r="${r}" fill="${c.k.d}"/><circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><path d="M${x-r*.68} ${y-r*.3}A${r*.74} ${r*.74} 0 0 1 ${x-r*.2} ${y-r*.71}" stroke="${c.k.l}" stroke-width="5" fill="none" stroke-linecap="round"/>${T(x,y+(o.t.length>3?7:10),o.t,o.t.length>3?21:29,c.k.d)}</g></g>`}).join(''));
@@ -18,7 +18,7 @@ const clue=a=>{const o=[];let r=0;for(const v of a){if(v)r++;else if(r){o.push(r
 const PAT={};const pats=(n,cl)=>{const t=PAT[n]??=(()=>{const m={};for(let b=0;b<1<<n;b++){const a=[...Array(n).keys()].map(i=>b>>i&1);(m[clue(a).join()]??=[]).push(a)}return m})();return t[cl.join()]||[]};
 const solve=(n,rows,cols)=>{let k=0;const rp=rows.map(r=>pats(n,r)),cp=cols.map(q=>pats(n,q)),go=(y,cs)=>{if(k>1)return;if(y===n){k++;return}for(const r of rp[y]){const nx=cs.map((ps,x)=>ps.filter(p=>p[y]===r[x]));if(nx.every(p=>p.length))go(y+1,nx)}};go(0,cp);return k};
 const nono=n=>{for(;;){const g=[...Array(n)].map(()=>[...Array(n)].map(()=>Math.random()<.58?1:0)),rows=g.map(clue),cols=g[0].map((_,x)=>clue(g.map(r=>r[x])));if(rows.some(r=>r[0]===0)&&n<5)continue;if(solve(n,rows,cols)===1)return{g,rows,cols}}};
-G.push({id:'picture',name:'Picture Squares',skill:'problem',secs:150,target:1600,blurb:'Fill the grid from the clues at its edges',
+G.push({id:'picture',name:'Picture Squares',skill:'problem',secs:150,blurb:'Fill the grid from the clues at its edges',
  how:['Each number is a run of filled squares in that row or column.','Tap once to fill. Tap again to mark a square empty.','No guessing needed: every grid has one answer.'],
  run(c){c.base=100;c.auto=0;const deal=()=>{const n=Math.min(6,4+Math.floor(c.lv/2)),z=nono(n),lx=64,s=(328-lx)/n-5,ox=16+lx,oy=66+n*7,v=[...Array(n)].map(()=>Array(n).fill(0));
    c.draw(T(180,36,'Fill in every run',20,'#fff',600)+z.rows.map((r,y)=>`<text class="clr" x="${ox-10}" y="${oy+y*(s+5)+s/2+7}" text-anchor="end" font-size="20" font-weight="700" fill="#fff">${r.join(' ')}</text>`).join('')+z.cols.map((r,x)=>`<g class="clc">${r.map((q,i)=>T(ox+x*(s+5)+s/2,oy-10-(r.length-1-i)*20,q,19)).join('')}</g>`).join('')+[...Array(n*n).keys()].map(i=>{const x=ox+(i%n)*(s+5),y=oy+Math.floor(i/n)*(s+5);return `<g class="cell"><rect class="face" x="${x}" y="${y}" width="${s}" height="${s}" rx="8" fill="${c.k.d}"/><circle class="dot" cx="${x+s/2}" cy="${y+s/2}" r="4" fill="#fff" opacity="0"/></g>`}).join(''));
@@ -28,7 +28,7 @@ G.push({id:'picture',name:'Picture Squares',skill:'problem',secs:150,target:1600
    es.forEach((e,i)=>c.tap(e,()=>{if(!open)return;const y=Math.floor(i/n),x=i%n;v[y][x]=(v[y][x]+1)%3;e.querySelector('.face').setAttribute('fill',v[y][x]===1?'#ffe27a':c.k.d);e.querySelector('.dot').setAttribute('opacity',v[y][x]===2?.8:0);Engine.Snd.tone(v[y][x]===1?520:380,.06,'triangle',.08);
     if(chk()){open=false;c.ans={};c.good(180,oy-34,n*n*.16);c.lv=Math.min(12,c.lv+1);c.el.classList.add('win');c.after(900,()=>{c.el.classList.remove('win');deal()})}},`Row ${Math.floor(i/n)+1}, column ${i%n+1}`))};deal()}});
 
-G.push({id:'sums',name:'Make the Sum',skill:'problem',secs:60,target:4500,blurb:'Pick tiles that add up to the target',
+G.push({id:'sums',name:'Make the Sum',skill:'problem',secs:60,blurb:'Pick tiles that add up to the target',
  how:['A target number sits at the top.','Tap tiles that add up to it exactly.','Tap a tile again to let it go. Using more tiles scores more.'],
  run(c){c.base=70;c.auto=2;let v=[],sel=new Set(),tg=0,busy=false;const pos=i=>[34+(i%4)*76,136+Math.floor(i/4)*74];
   c.draw(`<rect x="110" y="14" width="140" height="78" rx="22" fill="${c.k.d}"/><g id="tg"></g><text id="sm" x="180" y="120" text-anchor="middle" font-size="18" font-weight="600" fill="${c.k.l}"></text><g id="tl"></g>`);const tl=c.el.querySelector('#tl'),tt=c.el.querySelector('#tg'),sm=c.el.querySelector('#sm');let sol=[];
@@ -42,7 +42,7 @@ G.push({id:'sums',name:'Make the Sum',skill:'problem',secs:60,target:4500,blurb:
 
 // ---- mental agility
 const DIR={right:[1,0,0],left:[-1,0,180],up:[0,-1,-90],down:[0,1,90]},DN=['left','up','down','right'],ARW=r=>`<path d="M-13 0H11M2 -10L12 0L2 10" stroke="${INK}" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round" transform="rotate(${r})"/>`;
-G.push({id:'shoal',name:'Shoal',skill:'agility',secs:45,spark:true,target:8500,blurb:'Blue fish and red fish want different answers',
+G.push({id:'shoal',name:'Shoal',skill:'agility',secs:45,spark:true,blurb:'Blue fish and red fish want different answers',
  how:['Blue fish: answer with the way they face.','Red fish: answer with the way they swim.','Swipe, tap an arrow or use the arrow keys.'],
  run(c){c.base=55;let ans='right',open=false,col='blue',mv='right',gx=0,gy=0,start=null,spd=0;const pal={blue:['#2c5fe3','#1b3fa6'],red:['#dc4429','#8f2110']};
   c.draw(`<clipPath id="tank"><rect x="16" y="52" width="328" height="296" rx="26"/></clipPath><rect x="16" y="52" width="328" height="296" rx="26" fill="#ffe6a8"/><g clip-path="url(#tank)"><path d="M0 300Q60 280 120 300T240 300T360 300V360H0Z" fill="#fdd57c"/><g id="sh"></g></g>`);const sh=c.el.querySelector('#sh');ttl(c,'');
@@ -54,15 +54,15 @@ G.push({id:'shoal',name:'Shoal',skill:'agility',secs:45,spark:true,target:8500,b
   c.drag((e,t)=>{const p=c.pt(e);if(t==='pointerdown')start=p.y<355?p:null;else if(t==='pointermove'&&start){const x=p.x-start.x,y=p.y-start.y;if(Math.hypot(x,y)>26){start=null;answer(Math.abs(x)>Math.abs(y)?x>0?'right':'left':y>0?'down':'up')}}else if(t!=='pointermove')start=null});
   c.keys({arrowleft:()=>answer('left'),arrowright:()=>answer('right'),arrowup:()=>answer('up'),arrowdown:()=>answer('down')});deal()}});
 
-G.push({id:'ink',name:'True Ink',skill:'agility',secs:45,spark:true,target:8500,blurb:'Read one word, look at the other',
+G.push({id:'ink',name:'True Ink',skill:'agility',secs:45,spark:true,blurb:'Read one word, look at the other',
  how:['Read what the top word says.','Look at the ink of the bottom word, not what it says.','Do the two agree? Yes or no.'],
- run(c){c.base=55;const C={red:'#d3341f',blue:'#2456dd',green:'#1b7a43',purple:'#7741cf',black:'#17292d'};let truth=false,open=false;c.draw('<g id="cd"></g>');const cd=c.el.querySelector('#cd');ttl(c,'Does the top word name the bottom ink?');c.el.querySelector('.ttl text').setAttribute('font-size','17');
+ run(c){c.base=55;const ink=w=>window.Lang.t('ink: '+w).replace('ink: ',''),C={red:'#d3341f',blue:'#2456dd',green:'#1b7a43',purple:'#7741cf',black:'#17292d'};let truth=false,open=false;c.draw('<g id="cd"></g>');const cd=c.el.querySelector('#cd');ttl(c,'Does the top word name the bottom ink?');c.el.querySelector('.ttl text').setAttribute('font-size','17');
   const bt=c.choices([{t:'No',v:0},{t:'Yes',v:1}],a=>answer(!!a));const card=(y,t,f,l)=>`<rect x="46" y="${y+6}" width="268" height="116" rx="26" fill="${c.k.d}"/><rect x="46" y="${y}" width="268" height="116" rx="26" fill="#fff"/>${T(180,y+28,l,15,'#4a5c60',600)}${T(180,y+82,t,46,f)}`;
-  const deal=()=>{const N=Object.keys(C).slice(0,Math.min(5,3+Math.floor(c.lv/3)));truth=Math.random()<.5;const w=pick(N),i2=truth?w:pick(N.filter(q=>q!==w)),i1=c.lv<1?'black':pick(Object.keys(C)),w2=pick(N.filter(q=>q!==i2));cd.innerHTML=`<g class="in">${card(66,w,C[i1],'What it says')}${card(208,w2,C[i2],'What colour it is')}</g>`;open=true;c.ans={ok:()=>bt[truth?1:0],no:()=>bt[truth?0:1]}};
+  const deal=()=>{const N=Object.keys(C).slice(0,Math.min(5,3+Math.floor(c.lv/3)));truth=Math.random()<.5;const w=pick(N),i2=truth?w:pick(N.filter(q=>q!==w)),i1=c.lv<1?'black':pick(Object.keys(C)),w2=pick(N.filter(q=>q!==i2));cd.innerHTML=`<g class="in">${card(66,ink(w),C[i1],'What it says')}${card(208,ink(w2),C[i2],'What colour it is')}</g>`;open=true;c.ans={ok:()=>bt[truth?1:0],no:()=>bt[truth?0:1]}};
   const answer=a=>{if(!open)return;open=false;c.ans={};a===truth?c.good(180,350):c.bad(180,350);c.after(120,deal)};
   c.keys({arrowleft:()=>answer(false),arrowright:()=>answer(true)});deal()}});
 
-G.push({id:'swap',name:'Switchover',skill:'agility',secs:45,spark:true,target:8500,blurb:'The rule changes with where the card lands',
+G.push({id:'swap',name:'Switchover',skill:'agility',secs:45,spark:true,blurb:'The rule changes with where the card lands',
  how:['Card on top: is the number even?','Card below: is the letter a vowel?','Answer yes or no, and watch for the switch.'],
  run(c){c.base=55;let truth=false,open=false;c.draw(`<rect x="16" y="20" width="328" height="160" rx="24" fill="#ffe6a8"/><rect x="16" y="192" width="328" height="160" rx="24" fill="#ffe6a8"/><g id="q1">${T(180,48,'Is the number even?',18,INK,600)}</g><g id="q2">${T(180,220,'Is the letter a vowel?',18,INK,600)}</g><g id="cd"></g>`);const cd=c.el.querySelector('#cd'),q1=c.el.querySelector('#q1'),q2=c.el.querySelector('#q2');
   const bt=c.choices([{t:'No',v:0},{t:'Yes',v:1}],a=>answer(!!a));let up=true;
@@ -75,7 +75,7 @@ let dict=null;const words=()=>{if(dict)return dict;if(!window.WORDS)return null;
 const need=(c,go)=>{if(words())return go();ttl(c,'Opening the dictionary');const off=c.frame(()=>{if(words()){off();go()}})};
 const VAL={a:1,b:3,c:3,d:2,e:1,f:4,g:2,h:4,i:1,j:8,k:5,l:1,m:3,n:1,o:1,p:3,r:1,s:1,t:1,u:1,v:4,w:4,x:8,y:4,z:9},BAG='aaaaaaaabbccddddeeeeeeeeeeefffgghhhiiiiiiijkllllmmnnnnnnooooooopprrrrrrssssssttttttuuuvwwxyyz';
 const wordBar=(c,y)=>{c.add(`<rect x="16" y="${y}" width="328" height="50" rx="16" fill="${c.k.d}"/><text id="wd" x="180" y="${y+35}" text-anchor="middle" font-size="28" font-weight="700" fill="#fff"></text>`)};
-G.push({id:'crate',name:'Letter Crate',skill:'language',secs:90,target:3500,blurb:'Build words before the crate runs dry',
+G.push({id:'crate',name:'Letter Crate',skill:'language',secs:90,blurb:'Build words before the crate runs dry',
  how:['Tap or type letters to build a word of three or more.','Long words and rare letters score far more.','Used tiles are swapped for new ones.'],
  run(c){c.base=50;c.auto=0;let l=[],sel=[];c.draw('');wordBar(c,16);const tl=c.add(''),wd=c.el.querySelector('#wd'),es=[],pos=i=>[28+(i%4)*77,78+Math.floor(i/4)*70];
   const draw1=()=>{const vw=l.filter(q=>q&&'aeiou'.includes(q)).length;const rare=l.filter(q=>VAL[q]>3).length;for(let t=0;t<9;t++){const n=vw<5?pick([...'aaeeeioou']):vw>8?pick([...'bcdfghklmnprstw']):pick([...BAG]);if(VAL[n]<4||(rare<3&&!l.includes(n)))return n}return pick([...'rstnl'])};
@@ -90,7 +90,7 @@ G.push({id:'crate',name:'Letter Crate',skill:'language',secs:90,target:3500,blur
   const swap=()=>{sel=[];c.run=0;c.mult=1;for(let i=0;i<16;i++)l[i]='';for(let i=0;i<16;i++){l[i]=draw1();paint(i,true)}show();c.pop(180,80,'New letters','no')}}});
 
 const SEEDS='planet garden trader listen master stream string spring friend father mother market basket castle candle flower singer winter search reason season person nature island action orange silver golden doctor driver finger hunter leader letter parent pencil throne travel turnip shadow planes simple stable toward tailor sector retail rental remain potter plates points pirate petals orders mental lasted hostel heater grapes frames darken create corner carpet bridge bather artist answer'.split(' ');
-G.push({id:'seven',name:'Letter Rounds',skill:'language',secs:90,target:4500,blurb:'Six letters, thirty seconds, three times over',
+G.push({id:'seven',name:'Letter Rounds',skill:'language',secs:90,blurb:'Six letters, thirty seconds, three times over',
  how:['Make words of three or more letters from the six you get.','Tap the letters or type, then press Enter.','You get a new set every thirty seconds, three in all.'],
  run(c){c.base=60;c.auto=0;let sel=[],found=new Set(),l=shuffle([...pick(SEEDS)]);c.draw('');wordBar(c,16);const ls=c.add(''),rn=c.add(''),tl=c.add(''),wd=c.el.querySelector('#wd'),es=[],pos=i=>[180+Math.cos((i-2)*Math.PI/3)*92,234+Math.sin((i-2)*Math.PI/3)*92];let rd=1;
   const paint=i=>{const[x,y]=pos(i),on=sel.includes(i);es[i].innerHTML=`<circle cx="${x}" cy="${y+5}" r="39" fill="${c.k.d}"/><g class="cap"><circle cx="${x}" cy="${y}" r="39" fill="${on?'#ffe27a':'#fff'}"/>${T(x,y+12,l[i].toUpperCase(),34,INK)}</g>`;es[i].setAttribute('aria-label',l[i])};
@@ -102,23 +102,24 @@ G.push({id:'seven',name:'Letter Rounds',skill:'language',secs:90,target:4500,blu
   need(c,()=>{c.el.querySelector('.ttl')?.remove();list();l.forEach((q,i)=>{es[i]=c.add('',tl);c.tap(es[i],()=>tog(i),q);paint(i)});c.choices([{t:'Clear',v:0},{t:'Shuffle',v:2},{t:'Enter',v:1}],a=>a===1?send():a===2?mix():clear(),372,52);
    c.keys({enter:send,' ':mix,backspace:()=>{if(sel.length)tog(sel[sel.length-1])},letter:k=>{const i=l.findIndex((q,j)=>q===k&&!sel.includes(j));if(i>=0)tog(i)}});c.ans={letters:()=>[...l],type:w=>{clear();for(const k of w){const i=l.findIndex((q,j)=>q===k&&!sel.includes(j));if(i>=0)tog(i)}send()}}})}});
 
-// word, twin. Easy ones first, harder ones from the middle on. No two lines share a meaning.
-const TW='big large|small tiny|fast quick|begin start|end finish|happy glad|sad unhappy|angry cross|smart clever|scared afraid|shut close|sick ill|gift present|rock stone|shout yell|jump leap|road street|simple easy|loud noisy|quiet silent|rich wealthy|odd strange|wet damp|choose pick|repair fix|build construct|help assist|speak talk|under below|right correct|wrong mistaken|buy purchase|forest woods|kid child|trip journey|tired weary|brave bold|calm peaceful|empty vacant|reply answer|funny amusing|lucky fortunate|famous renowned|enemy foe|hide conceal|show reveal|enough sufficient|copy imitate|old ancient|new novel|wide broad|hurry hasten|thin slender|rude impolite|goal objective|strong robust|weak feeble|boring tedious|careful cautious|eager keen|brief concise|honest candid|stubborn obstinate|generous lavish|clumsy awkward|scatter disperse|shy timid|rare scarce|soothe pacify|puzzle perplex|huge colossal|praise commend|forbid prohibit|gather assemble|hinder impede|expand enlarge|shrink dwindle|vague unclear|vivid striking|lengthen prolong|careless negligent|friendly amiable|proud haughty|greedy avaricious|talkative loquacious|wise sagacious|hardworking diligent|flexible supple|secret covert|harmful detrimental|temporary transient|trustworthy reliable|sharp acute|tasty delicious'.split('|').map(x=>x.split(' '));
-const NEAR=[['big','huge'],['smart','wise'],['quiet','calm'],['small','thin'],['begin','new'],['angry','cross'],['strong','brave'],['rude','cross'],['odd','rare'],['hide','secret'],['right','honest'],['big','wide'],['big','expand'],['small','shrink'],['big','lengthen'],['expand','lengthen'],['careful','shy'],['scared','shy'],['smart','sharp'],['help','repair'],['rich','lucky'],['vivid','odd'],['brief','temporary'],['brief','small'],['thin','small'],['huge','large'],['weak','sick'],['weak','thin'],['weak','tired'],['sharp','eager'],['honest','trustworthy'],['clumsy','odd'],['careless','clumsy'],['proud','rude'],['shy','quiet'],['calm','quiet'],['hurry','fast'],['bold','strong'],['generous','rich'],['wrong','harmful'],['build','gather'],['vivid','sharp'],['fast','brief'],['loud','talkative'],['speak','reply'],['happy','lucky'],['happy','friendly'],['old','wise'],['praise','help'],['sad','tired'],['weak','flexible'],['flexible','thin'],['odd','funny'],['odd','new'],['calm','soothe'],['repair','right'],['gift','show'],['choose','gather'],['speak','talkative'],['shout','loud'],['shut','end'],['hinder','forbid'],['tired','boring'],['careful','wise'],['wrong','careless'],['generous','friendly'],['proud','brave']];
-G.push({id:'twins',name:'Word Twins',skill:'language',secs:45,spark:true,target:6000,blurb:'Find the word that means the same',
+// word, twin. Easy ones first, harder ones from the middle on. CLASH holds the pairs someone could mix up
+const TW=PAIRS.same,clash=(kind,p,q)=>{const l=PAIRS[kind];return CLASH[kind].has(l.indexOf(p)+' '+l.indexOf(q))};
+// the stretch of a list to deal from: it moves from the easy end to the hard end as the level goes up
+const reach=(l,lv,n=60)=>{const lo=Math.round(Math.max(0,l.length-n)*Math.min(12,lv)/12);return l.slice(lo,lo+n)};
+G.push({id:'twins',name:'Word Twins',skill:'language',secs:45,spark:true,blurb:'Find the word that means the same',
  how:['Read the word at the top.','Tap the one below that means nearly the same.','Rarer words arrive as you go.'],
- run(c){c.base=70;c.auto=3;let last=[];const near=(a,b)=>NEAR.some(p=>p.includes(a)&&p.includes(b));
-  const deal=()=>{const lo=Math.min(TW.length-40,c.lv*5),pool=TW.slice(lo,lo+40).filter(p=>!last.includes(p[0])),t=pick(pool);last=[t[0],...last].slice(0,24);const fl=Math.random()<.35?1:0,q=t[fl],a=t[1-fl],oth=shuffle(TW.slice(lo,lo+46).filter(p=>p!==t&&!p.some(a=>t.some(b=>near(a,b))))).slice(0,3).map(p=>p[R(2)]),op=shuffle([a,...oth]);
+ run(c){c.base=70;c.auto=3;let last=[];
+  const deal=()=>{const near=reach(TW,c.lv),t=pick(near.filter(p=>!last.includes(p[0])));last=[t[0],...last].slice(0,45);const fl=Math.random()<.35?1:0,q=t[fl],a=t[1-fl],oth=shuffle(near.filter(p=>p!==t&&!clash('same',p,t))).slice(0,3).map(p=>p[R(2)]),op=shuffle([a,...oth]);
    c.draw(`<g class="in"><rect x="28" y="60" width="304" height="100" rx="26" fill="${c.k.d}"/>${T(180,122,q,q.length>10?33:42,'#ffe27a')}</g>${T(180,38,'Which one means the same?',19,'#fff',600)}`);let open=true;
    const es=op.map((w,i)=>{const e=c.add(tileT(28,184+i*62,304,50,w,'#fff',c.k.d,24));c.tap(e,()=>hit(i),w);return e}),hit=i=>{if(!open)return;open=false;c.ans={};const ok=op[i]===a;es[op.indexOf(a)].querySelector('.face').setAttribute('fill','#ffe27a');ok?c.good(180,172):c.bad(180,172);c.after(ok?170:750,deal)};
    c.keys({1:()=>hit(0),2:()=>hit(1),3:()=>hit(2),4:()=>hit(3)});c.ans={ok:()=>es[op.indexOf(a)],no:()=>es[(op.indexOf(a)+1)%4]}};deal()}});
 
-Engine.lang={words,need,VAL,BAG,TW,NEAR};
+Engine.lang={words,need,VAL,BAG,TW,clash,reach};
 
 // ---- emotion
-const POS='happy joy kind calm bright brave smile proud lovely warm cheerful hopeful thankful friendly peaceful excited relaxed delight sunny gentle caring laugh playful welcome content merry trust praise cosy lively'.split(' '),NEG='gloomy angry sour bitter gloom upset lonely worried jealous cruel nasty bored dull frown grumpy moody fear rude annoyed dreary guilty tense anxious spiteful hostile sulky dread awful mean dismal'.split(' ');
+const HW=window.Lang.words,POS=(HW?.pos||'happy joy kind calm bright brave smile proud lovely warm cheerful hopeful thankful friendly peaceful excited relaxed delight sunny gentle caring laugh playful welcome content merry trust praise cosy lively').split(' '),NEG=(HW?.neg||'gloomy angry sour bitter gloom upset lonely worried jealous cruel nasty bored dull frown grumpy moody fear rude annoyed dreary guilty tense anxious spiteful hostile sulky dread awful mean dismal').split(' ');
 Engine.feel={POS,NEG};
-G.push({id:'river',name:'River Hop',skill:'emotion',secs:60,target:8000,blurb:'Hop the otter across on happy words only',
+G.push({id:'river',name:'River Hop',skill:'emotion',secs:60,blurb:'Hop the otter across on happy words only',
  how:['Tap anywhere to hop the otter to the next raft.','Land on rafts with a happy word.','Unhappy words sink, and gaps are wet.'],
  run(c){c.base=70;c.auto=4;const LH=66,BY=340;let ln=[],cam=0,cur=0,ox=180,ride=null,wait=0;
   c.draw(`<rect x="-400" y="-400" width="1160" height="1240" fill="#3bb4d8"/><g id="ln"></g><g id="ot"><g class="hopper">${otter}</g></g><rect x="-400" y="-400" width="1160" height="406" fill="${c.k.k}" opacity="0"/>`);const lg=c.el.querySelector('#ln'),ot=c.el.querySelector('#ot'),hp=ot.firstChild;
@@ -138,14 +139,14 @@ G.push({id:'river',name:'River Hop',skill:'emotion',secs:60,target:8000,blurb:'H
    for(const o of ln)o.e.setAttribute('transform',`translate(0 ${(BY-(o.i-cam)*LH).toFixed(1)})`);ot.setAttribute('transform',`translate(${ox.toFixed(1)} ${(BY-(cur-cam)*LH-12).toFixed(1)}) scale(1.15)`)});
   c.drag((e,t)=>{if(t==='pointerdown'){e.preventDefault();hop()}});c.keys({' ':hop,arrowup:hop,enter:hop});c.ans={peek:()=>{const o=lane(cur+1);if(c.now()<wait)return'wait';if(o.bank)return'ok';const r=find(o,ox);return r?r.g?'ok':'no':'gap'},hop}}});
 
-G.push({id:'smile',name:'Find the Smile',skill:'emotion',secs:45,spark:true,target:9500,blurb:'Pick the one happy face out of the crowd',
+G.push({id:'smile',name:'Find the Smile',skill:'emotion',secs:45,spark:true,blurb:'Pick the one happy face out of the crowd',
  how:['One face in the crowd is smiling.','Tap it as fast as you can.','The crowd grows while you are doing well.'],
  run(c){c.base=55;const sk=['#ffd05c','#ffb38a','#c98b5e','#9ed8c8'];const deal=()=>{const L=c.lv,nx=Math.min(6,2+Math.floor((L+1)/2)),ny=Math.min(6,2+Math.floor(L/2)),n=nx*ny,s=Math.min(340/nx,376/ny),x0=180-nx*s/2,y0=52+(376-ny*s)/2,k=R(n);
    c.draw(T(180,36,'Tap the smile',20,'#fff',600)+[...Array(n).keys()].map(i=>{const x=x0+(i%nx+.5)*s,y=y0+(Math.floor(i/nx)+.5)*s;return `<g class="f" data-x="${x}" data-y="${y}"><rect x="${x-s/2+1}" y="${y-s/2+1}" width="${s-2}" height="${s-2}" fill="transparent"/>${at(x,y,`<g class="in">${face(i===k?'smile':pick(['sad','cross','flat','wow'].slice(0,2+Math.min(2,L))),pick(sk))}</g>`,Math.min(2.300,s/46))}</g>`}).join(''));
    const es=[...c.el.querySelectorAll('.f')];let open=true;c.ans={ok:()=>es[k],no:()=>es[(k+1)%n]};es.forEach((e,i)=>c.tap(e,()=>{if(!open)return;const x=+e.dataset.x,y=+e.dataset.y;if(i===k){open=false;c.ans={};c.good(x,y);c.after(120,deal)}else c.bad(x,y)},'Face '+(i+1)))};deal()}});
 
 // ---- coordination
-G.push({id:'firefly',name:'Firefly',skill:'coordination',secs:45,target:12000,blurb:'Steer through falling embers and gather dew',
+G.push({id:'firefly',name:'Firefly',skill:'coordination',secs:45,blurb:'Steer through falling embers and gather dew',
  how:['Drag anywhere to steer the firefly.','Gather the blue drops of dew.','Keep clear of the embers.'],
  run(c){c.base=70;c.auto=3;let x=180,y=320,safe=0,sp=0,held=null,k={};const em=[],dw=[];
   c.draw(`<circle cx="278" cy="96" r="150" fill="#fff" opacity=".05"/><circle cx="278" cy="96" r="96" fill="#fff" opacity=".06"/><circle cx="278" cy="96" r="46" fill="#fff3c4" opacity=".9"/><circle cx="264" cy="84" r="8" fill="#e8d79a"/><circle cx="290" cy="108" r="6" fill="#e8d79a"/><path d="M-400 440V330Q-20 300 60 326T200 312T330 330T760 300V440Z" fill="#1d6f3f"/><path d="M-400 440V372Q20 336 70 372T170 366T270 374T760 350V840H-400Z" fill="${c.k.d}"/><path d="M40 440V390M40 408q14 -2 16 -14M300 440V384M300 404q-14 -2 -16 -16" stroke="${c.k.d}" stroke-width="7" fill="none" stroke-linecap="round"/><g id="dw"></g><g id="em"></g><g id="ff"><g class="fly">${firefly}</g></g>`);const dg=c.el.querySelector('#dw'),eg=c.el.querySelector('#em'),ff=c.el.querySelector('#ff');

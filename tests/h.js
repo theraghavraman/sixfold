@@ -9,5 +9,5 @@ exports.boot=({db,user,store,page,app}={})=>{const errs=[];const vc=new VirtualC
  if(db)w.claude={use:async n=>n==='db'?db:n==='user'?user:null};
  for(const f of[...fs.readFileSync(A+'index.html','utf8').matchAll(/<script src="([\w-]+)\.js"/g)].map(m=>m[1]))w.eval(fs.readFileSync(A+f+'.js','utf8'));
  return{w,errs,d}};
-exports.press=(w,e,x=0,y=0)=>{const v=new w.Event('pointerdown',{bubbles:true,cancelable:true});v.clientX=x;v.clientY=y;v.buttons=1;e.dispatchEvent(v);const u=new w.Event('pointerup',{bubbles:true});u.clientX=x;u.clientY=y;e.dispatchEvent(u)};
+exports.press=(w,e,x=0,y=0)=>{if(!e)return;const v=new w.Event('pointerdown',{bubbles:true,cancelable:true});v.clientX=x;v.clientY=y;v.buttons=1;e.dispatchEvent(v);const u=new w.Event('pointerup',{bubbles:true});u.clientX=x;u.clientY=y;e.dispatchEvent(u)};
 exports.sleep=ms=>new Promise(r=>setTimeout(r,ms));
