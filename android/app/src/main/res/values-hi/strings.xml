@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="old_webview">Play Store में Android System WebView अपडेट करें, फिर Sixfold खोलें।</string>
+    <string name="reminder_channel">रोज़ की याद</string>
+    <string name="reminder_title">आपके छह खेल तैयार हैं</string>
+    <string name="reminder_text">करीब दस मिनट, जब मन हो।</string>
+    <string name="reminder_streak">लगातार %1$d दिन हुए। आज एक खेल खेलकर इसे चलाए रखें।</string>
+    <string name="widget_name">आज के छह</string>
+    <string name="widget_streak">लगातार: %1$d</string>
+    <string name="widget_done">आज 6 में से %1$d</string>
+    <string name="widget_all_done">आज के छह पूरे</string>
+    <string name="copy_saved">कॉपी सहेज ली।</string>
+    <string name="copy_failed">यह नहीं हो पाया। दूसरा फ़ोल्डर या फ़ाइल चुनें।</string>
+</resources>

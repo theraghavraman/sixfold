@@ -4,7 +4,7 @@ const {G,R,pick,shuffle}=Engine,{OBJ,SHAPE,at,T,INK}=Art,OB=Object.keys(OBJ),SH=
 const COL={red:'#dc4429',blue:'#2c5fe3',yellow:'#f3a30c',violet:'#7741cf',green:'#24824a'},CN=Object.keys(COL);
 const tile=(x,y,s,f,lip,cl='')=>`<g class="${cl}"><rect x="${x}" y="${y+4}" width="${s}" height="${s}" rx="${s*.18}" fill="${lip}"/><rect class="face" x="${x}" y="${y}" width="${s}" height="${s}" rx="${s*.18}" fill="${f}"/></g>`;
 
-G.push({id:'ice',name:'Thin Ice',skill:'memory',secs:0,rounds:8,target:4300,blurb:'Cross the lake on ice you can no longer see through',
+G.push({id:'ice',name:'Thin Ice',skill:'memory',secs:0,rounds:8,blurb:'Cross the lake on ice you can no longer see through',
  how:['Look at where the holes are before snow covers them.','Drag from the walker to the flag, one square at a time.','Step in a hole and the round is over.'],
  run(c){c.base=100;c.auto=0;
   c.rounds(8,()=>{const L=c.lv,n=Math.min(8,4+Math.floor((L+1)/2)),want=Math.min(Math.floor(n*n*.32),3+Math.floor(L*1.3)),s=328/n-5,ox=16,oy=58,xy=i=>[ox+(i%n)*(s+5),oy+Math.floor(i/n)*(s+5)],mid=i=>{const[a,b]=xy(i);return[a+s/2,b+s/2]};
@@ -20,7 +20,7 @@ G.push({id:'ice',name:'Thin Ice',skill:'memory',secs:0,rounds:8,target:4300,blur
     path.push(i);draw();const[x,y]=mid(i);
     if(holes.has(i)){over=true;c.ans={};holes.forEach(h=>paint(h,'#0b4d63'));cells[i].classList.add('crack');c.bad(x,y,'Splash');c.lv=Math.max(0,c.lv-1);c.after(1250,c.next)}
     else if(i===en){over=true;c.ans={};holes.forEach(h=>paint(h,'#0b4d63'));c.good(x,y,1+n*.12+want*.08);c.lv=Math.min(12,c.lv+1);c.after(850,c.next)}};
-   c.after(900+want*150,()=>{open=true;title.textContent='Draw a safe path to the flag';holes.forEach(h=>paint(h,'#e2f6fb'));c.ans={route,holes,step:i=>step(i),cells,near:u=>nb(u,n)}});
+   c.after(900+want*150,()=>{open=true;title.textContent=window.Lang.t('Draw a safe path to the flag');holes.forEach(h=>paint(h,'#e2f6fb'));c.ans={route,holes,step:i=>step(i),cells,near:u=>nb(u,n)}});
    cells.forEach((e,i)=>c.tap(e,()=>{step(i)},'Square '+(i+1)));
    c.el.ondrag=e=>{const h=document.elementFromPoint?.(e.clientX,e.clientY)?.closest?.('.cell');if(h&&e.buttons)step(+h.dataset.i)};
    c.keys({arrowleft:()=>go(-1,0),arrowright:()=>go(1,0),arrowup:()=>go(0,-1),arrowdown:()=>go(0,1)});
@@ -31,7 +31,7 @@ G.push({id:'ice',name:'Thin Ice',skill:'memory',secs:0,rounds:8,target:4300,blur
 function nb(i,n){const x=i%n,y=Math.floor(i/n),o=[];if(x)o.push(i-1);if(x<n-1)o.push(i+1);if(y)o.push(i-n);if(y<n-1)o.push(i+n);return o}
 function marker(x,y,s,t){return at(x,y,`<g pointer-events="none">${t==='flag'?'<path d="M-7 15V-15" stroke="#17292d" stroke-width="4" stroke-linecap="round"/><path d="M-6 -15L13 -8L-6 -1Z" fill="#dc4429"/>':'<circle r="13" fill="#17292d"/><circle cy="-4" r="4.500" fill="#ffd9a0"/><path d="M-7 8Q0 -3 7 8Z" fill="#fdb827"/>'}</g>`,Math.min(1.300,s/42))}
 
-G.push({id:'glow',name:'Afterglow',skill:'memory',secs:0,rounds:10,target:3000,blurb:'Bring back the pattern of lights after they go out',
+G.push({id:'glow',name:'Afterglow',skill:'memory',secs:0,rounds:10,blurb:'Bring back the pattern of lights after they go out',
  how:['Some tiles light up for a moment.','When they go dark, tap every tile that was lit.','Clean rounds bring bigger patterns.'],
  run(c){c.base=100;c.auto=0;
   c.rounds(10,()=>{const L=c.lv,k=Math.min(16,3+L),n=k<4?3:k<7?4:k<11?5:6,s=328/n-6,oy=58,on=new Set(shuffle([...Array(n*n).keys()]).slice(0,k));
@@ -39,14 +39,14 @@ G.push({id:'glow',name:'Afterglow',skill:'memory',secs:0,rounds:10,target:3000,b
    const cells=[...c.el.querySelectorAll('.cell')],title=c.el.querySelector('text');let open=false,left=k,miss=0;c.ans={};
    const paint=(i,f)=>cells[i].querySelector('.face').setAttribute('fill',f);
    c.after(350,()=>on.forEach(i=>paint(i,'#ffe27a')));
-   c.after(1350+k*70,()=>{on.forEach(i=>paint(i,c.k.d));title.textContent=`Tap the ${k} tiles that were lit`;open=true;c.ans={ok:()=>cells[[...on].find(i=>!cells[i].done)],no:()=>cells.find((e,i)=>!on.has(i)&&!e.done)}});
+   c.after(1350+k*70,()=>{on.forEach(i=>paint(i,c.k.d));title.textContent=window.Lang.t(`Tap the ${k} tiles that were lit`);open=true;c.ans={ok:()=>cells[[...on].find(i=>!cells[i].done)],no:()=>cells.find((e,i)=>!on.has(i)&&!e.done)}});
    cells.forEach((e,i)=>c.tap(e,()=>{if(!open||e.done)return;e.done=true;const x=16+(i%n)*(s+6)+s/2,y=oy+Math.floor(i/n)*(s+6)+s/2;
     if(on.has(i)){paint(i,'#ffe27a');e.classList.add('hop');left--;Engine.Snd.tone(440+60*(k-left),.1,'triangle',.12);
      if(!left){open=false;c.ans={};if(miss)c.pop(180,34,'All found','ok');else{c.good(x,y,1+k*.22);c.lv=Math.min(13,c.lv+1)}c.after(700,c.next)}}
     else{paint(i,'#fff6');miss++;c.bad(x,y,'Not lit');if(miss===1)c.lv=Math.max(0,c.lv-1);if(miss>2){open=false;c.ans={};on.forEach(j=>paint(j,'#ffe27a'));c.after(1100,c.next)}}},'Tile '+(i+1)));
   })}});
 
-G.push({id:'ricochet',name:'Ricochet',skill:'memory',secs:0,rounds:8,target:2400,blurb:'Follow a beam through mirrors that have vanished',
+G.push({id:'ricochet',name:'Ricochet',skill:'memory',secs:0,rounds:8,blurb:'Follow a beam through mirrors that have vanished',
  how:['Study the mirrors before they fade.','A beam comes in where the arrow points.','Tap the gate where it comes out.'],
  run(c){c.base=100;c.auto=0;
   c.rounds(8,()=>{const L=c.lv,n=Math.min(7,4+Math.floor(L/3)),k=Math.min(n+4,2+Math.floor(L*.8)),g=34,s=(328-2*g)/n,ox=16+g,oy=62+g;let mir,inn,tr;
@@ -60,13 +60,13 @@ G.push({id:'ricochet',name:'Ricochet',skill:'memory',secs:0,rounds:8,target:2400
    c.draw(T(180,36,'Remember the mirrors',20,'#fff',600)+`<rect x="${ox}" y="${oy}" width="${n*s}" height="${n*s}" rx="12" fill="${c.k.d}"/>`+[...Array(n*n).keys()].map(i=>`<rect x="${ox+(i%n)*s+2.500}" y="${oy+Math.floor(i/n)*s+2.500}" width="${s-5}" height="${s-5}" rx="7" fill="#ffffff14"/>`).join('')+`<g class="fade mir">${mirrors}</g>`
     +[0,1,2,3].flatMap(sd=>[...Array(n).keys()].map(i=>{const[x,y]=gate(sd,i),me=sd===inn[0]&&i===inn[1];return `<g class="gate" data-o="${sd},${i}"><circle cx="${x}" cy="${y}" r="${Math.min(15,s*.42)}" fill="${me?'#ffe27a':'#fff'}" ${me?'':'opacity=".9"'}/>${me?`<path d="M-6 -5L0 6L6 -5Z" fill="${INK}" transform="translate(${x} ${y}) rotate(${[0,90,180,270][sd]})"/>`:''}</g>`})).join(''));
    const title=c.el.querySelector('text'),mg=c.el.querySelector('.mir'),gates=[...c.el.querySelectorAll('.gate')];let open=false;c.ans={};
-   c.after(1100+k*330,()=>{mg.classList.add('off');title.textContent='Where does the beam come out?';open=true;c.ans={ok:()=>gates.find(e=>e.dataset.o===tr.o.join()),no:()=>gates.find(e=>e.dataset.o!==tr.o.join()&&e.dataset.o!==inn.join())}});
+   c.after(1100+k*330,()=>{mg.classList.add('off');title.textContent=window.Lang.t('Where does the beam come out?');open=true;c.ans={ok:()=>gates.find(e=>e.dataset.o===tr.o.join()),no:()=>gates.find(e=>e.dataset.o!==tr.o.join()&&e.dataset.o!==inn.join())}});
    gates.forEach(e=>{if(e.dataset.o===inn.join())return;c.tap(e,()=>{if(!open)return;open=false;c.ans={};mg.classList.remove('off');const d='M'+tr.pts.map(p=>p.join(' ')).join('L');c.add(`<path class="beam" pathLength="1" d="${d}" stroke="#ffe27a" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`);
     const ok=e.dataset.o===tr.o.join(),[x,y]=gate(...e.dataset.o.split(',').map(Number));e.querySelector('circle').setAttribute('fill',ok?'#ffe27a':'#17292d');
     if(ok){c.good(x,y,1.2+tr.hit*.35);c.lv=Math.min(12,c.lv+1)}else{c.bad(x,y);c.lv=Math.max(0,c.lv-1)}c.after(1500,c.next)},'Gate')});
   })}});
 
-G.push({id:'putback',name:'Put It Back',skill:'memory',secs:0,rounds:6,target:4800,blurb:'Everything had a place. Find it again',
+G.push({id:'putback',name:'Put It Back',skill:'memory',secs:0,rounds:6,blurb:'Everything had a place. Find it again',
  how:['Learn which shelf each thing sits on.','The shelves are cleared and one thing is handed back at a time.','Tap the shelf it came from.'],
  run(c){c.base=60;c.auto=0;
   c.rounds(6,()=>{const L=c.lv,k=Math.min(9,3+Math.floor(L*.8)),slots=k<5?6:9,nx=3,ny=slots/3,w=100,h=slots===6?120:92,oy=54,its=shuffle(OB).slice(0,k),where=shuffle([...Array(slots).keys()]).slice(0,k),mid=i=>[66+(i%3)*114,oy+Math.floor(i/3)*(h+8)+h/2];
@@ -75,12 +75,12 @@ G.push({id:'putback',name:'Put It Back',skill:'memory',secs:0,rounds:6,target:48
    its.forEach((o,j)=>put(where[j],o));let order=shuffle([...its.keys()]),pos=-1,miss=0,first=true,open=false;c.ans={};
    const deal=()=>{pos++;first=true;if(pos>=k){open=false;c.ans={};if(!miss)c.lv=Math.min(12,c.lv+1);else if(miss>1)c.lv=Math.max(0,c.lv-1);c.after(650,c.next);return}
     hand.innerHTML=`<circle cx="180" cy="399" r="40" fill="${c.k.d}"/><circle cx="180" cy="394" r="40" fill="#fff"/>`+at(180,394,`<g class="in">${OBJ[its[order[pos]]]}</g>`,1.700);open=true;const w8=where[order[pos]];c.ans={ok:()=>sl[w8],no:()=>sl.find((e,i)=>i!==w8&&!e.done)}};
-   c.after(1100+k*600,()=>{its.forEach((o,j)=>put(where[j],null));title.textContent='Where did this go?';deal()});
+   c.after(1100+k*600,()=>{its.forEach((o,j)=>put(where[j],null));title.textContent=window.Lang.t('Where did this go?');deal()});
    sl.forEach((e,i)=>c.tap(e,()=>{if(!open||e.done)return;const w8=where[order[pos]],[x,y]=mid(i);if(i===w8){e.done=true;put(i,its[order[pos]]);if(first)c.good(x,y,1+k*.09);else c.pop(x,y,'There','ok');deal()}else{miss++;if(first)c.bad(x,y,'Not here');first=false}},'Shelf '+(i+1)));
   })}});
 
 const cards=(c,n=1)=>{const x=180,y=190;return (inner,cl='in')=>`<g class="deck">${[2,1].map(i=>`<rect x="${x-82+i*7}" y="${y-108+i*7}" width="164" height="216" rx="24" fill="${c.k.d}" opacity="${.35+.3*(2-i)}"/>`).join('')}</g><g class="${cl}"><rect x="${x-82}" y="${y-108}" width="164" height="216" rx="24" fill="#fff"/>${at(x,y,inner,2.900)}</g>`};
-G.push({id:'half',name:'Half Match',skill:'memory',secs:45,spark:true,target:5600,blurb:'Is this card the same as the last, or only partly?',
+G.push({id:'half',name:'Half Match',skill:'memory',secs:45,spark:true,blurb:'Is this card the same as the last, or only partly?',
  how:['Hold the last card in mind.','Say whether the new one is the same, half the same, or different.','Half means the shape or the colour matches, not both.'],
  run(c){c.base=50;const show=cards(c);let prev=null,open=false;const sh=()=>SH.slice(0,Math.min(8,4+Math.floor(c.lv/2))),co=()=>CN.slice(0,Math.min(5,3+Math.floor(c.lv/3)));
   c.draw('<g id="cd"></g>');const cd=c.el.querySelector('#cd');T0(c,'Remember this one');const bt=c.choices([{t:'Different',v:0},{t:'Half',v:1},{t:'Same',v:2}],a=>answer(a));
@@ -90,7 +90,7 @@ G.push({id:'half',name:'Half Match',skill:'memory',secs:45,spark:true,target:560
   c.keys({arrowleft:()=>answer(0),arrowdown:()=>answer(1),arrowright:()=>answer(2)});deal()}});
 function T0(c,t){let e=c.el.querySelector('.ttl');if(!e){e=c.add('');e.classList.add('ttl')}e.innerHTML=T(180,44,t,20,c.k.on,600)}
 
-G.push({id:'again',name:'Same Again',skill:'focus',secs:45,spark:true,target:10500,blurb:'Spot repeats in a fast stream of symbols',
+G.push({id:'again',name:'Same Again',skill:'focus',secs:45,spark:true,blurb:'Spot repeats in a fast stream of symbols',
  how:['Watch the symbols come past.','Say yes when a symbol matches the one before it.','Answer fast. Speed is where the points are.'],
  run(c){const N=1;c.base=N>1?70:50;const show=cards(c),hist=[];let open=false,truth=false;c.draw('<g id="cd"></g>');const cd=c.el.querySelector('#cd');T0(c,N>1?'Remember these two':'Remember this one');
   const bt=c.choices([{t:'No',v:0},{t:'Yes',v:1}],a=>answer(!!a)),sy=()=>SH.slice(0,Math.min(8,3+Math.floor(c.lv/2)));
@@ -99,10 +99,10 @@ G.push({id:'again',name:'Same Again',skill:'focus',secs:45,spark:true,target:105
   const answer=a=>{if(!open)return;open=false;c.ans={};a===truth?c.good(180,80):c.bad(180,80);c.after(120,deal)};
   c.keys({arrowleft:()=>answer(false),arrowright:()=>answer(true)});deal()}});
 
-G.push({id:'ticker',name:'Ticker',skill:'focus',secs:60,target:7500,blurb:'Catch three digits as they stream by',
+G.push({id:'ticker',name:'Ticker',skill:'focus',secs:60,blurb:'Catch three digits as they stream by',
  how:['Learn the three digits at the top.','Numbers stream past from right to left.','Hit Spot it whenever your three appear together, in order.'],
  run(c){c.base=150;c.auto=2;const gap=46,y=205;let code,items=[],since=0,plan=[],hits=0;
-  c.draw(`<text x="180" y="42" text-anchor="middle" font-size="20" font-weight="600" fill="#fff">Look for</text><g id="code"></g><rect x="-400" y="${y-56}" width="1160" height="112" fill="${c.k.d}"/><g id="str"></g>`);const str=c.el.querySelector('#str'),cg=c.el.querySelector('#code');
+  c.draw(`<text x="180" y="42" text-anchor="middle" font-size="20" font-weight="600" fill="#fff">${window.Lang.t('Look for')}</text><g id="code"></g><rect x="-400" y="${y-56}" width="1160" height="112" fill="${c.k.d}"/><g id="str"></g>`);const str=c.el.querySelector('#str'),cg=c.el.querySelector('#code');
   const newCode=()=>{const d=shuffle([1,2,3,4,5,6,7,8,9]);code=d.slice(0,3);if(items.map(o=>o.d).join('').includes(code.join('')))return newCode();cg.innerHTML=code.map((d,i)=>`<g class="in"><rect x="${97+i*58}" y="60" width="50" height="62" rx="14" fill="#ffe27a"/>${T(122+i*58,104,d,36,INK)}</g>`).join('');c.say('Look for '+code.join(' '))};newCode();
   // plan the next digits: noise, near misses, then the code
   const feed=()=>{if(!plan.length){if(since>=6+R(5)){plan=code.map((d,i)=>[d,i]);since=0}else if(Math.random()<.35){const w=[...code];const t=R(3);if(t===0)[w[1],w[2]]=[w[2],w[1]];else if(t===1)w[2]=1+(w[2]+R(7))%9||9;else w[0]=1+(w[0]+R(7))%9||9;if(w.join('')===code.join(''))w.reverse();plan=w.map(d=>[d]);since+=3}else{plan=[[1+R(9)]];since++}}
@@ -116,7 +116,7 @@ G.push({id:'ticker',name:'Ticker',skill:'focus',secs:60,target:7500,blurb:'Catch
   const spot=()=>{const z=seen();if(z){z.forEach(o=>{o.got=true;o.e.querySelector('text').setAttribute('fill','#ffe27a')});c.good(180,130);if(++hits%4===0){c.after(300,()=>{newCode();plan=[];items.forEach(o=>{if(o.grp&&!o.got)o.grp=null})})}}else c.bad(180,130,'Not yet')};
   const[bt]=c.choices([{t:'Spot it'}],spot,346,72);c.keys({' ':spot,enter:spot,arrowdown:spot});c.ans={see:()=>!!seen(),bt}}});
 
-G.push({id:'odd',name:'Odd One Out',skill:'focus',secs:45,spark:true,target:7000,blurb:'Everything has a twin except one',
+G.push({id:'odd',name:'Odd One Out',skill:'focus',secs:45,spark:true,blurb:'Everything has a twin except one',
  how:['Every shape on the board has at least one exact twin.','Except one. Find it and tap it.','Shape and colour both count.'],
  run(c){c.base=70;const deal=()=>{const L=c.lv,n=Math.min(20,5+Math.round(L*1.4)),kinds=shuffle(SH.slice(0,Math.min(8,4+L)).flatMap(s=>['#ffe27a','#fff','#ff8e76','#8fd0ff'].slice(0,Math.min(4,2+Math.floor(L/2))).map(f=>[s,f])));const list=[kinds[0]];let left=n-1,i=1;while(left>0){const m=left===3?3:left<4?left:2+(Math.random()<.3?1:0);for(let q=0;q<m;q++)list.push(kinds[i%kinds.length]);left-=m;i++;if(i%kinds.length===0)i++}
    const nx=n<7?3:n<13?4:5,ny=Math.ceil(n/nx),sx=340/nx,sy=Math.min(sx,370/ny),oy=(440-34-ny*sy)/2+36,spots=shuffle([...Array(nx*ny).keys()]).slice(0,n);
@@ -124,7 +124,7 @@ G.push({id:'odd',name:'Odd One Out',skill:'focus',secs:45,spark:true,target:7000
    let open=true;const es=[...c.el.querySelectorAll('.o')];c.ans={ok:()=>es.find(e=>e.dataset.j==='0'),no:()=>es.find(e=>e.dataset.j!=='0')};
    es.forEach(e=>c.tap(e,()=>{if(!open)return;const x=+e.dataset.x,y=+e.dataset.y;if(e.dataset.j==='0'){open=false;c.ans={};c.good(x,y,1+n*.05);c.after(160,deal)}else c.bad(x,y,'Has a twin')},'Shape'))};deal()}});
 
-G.push({id:'sort',name:'Drop Sort',skill:'focus',secs:60,spark:true,target:12000,blurb:'Send falling shapes to the right bin',
+G.push({id:'sort',name:'Drop Sort',skill:'focus',secs:60,spark:true,blurb:'Send falling shapes to the right bin',
  how:['Each falling piece shares a colour or a shape with one bin.','Tap that bin before the piece lands.','More bins open as you speed up.'],
  run(c){c.base=50;const cols=['#dc4429','#2c5fe3','#f3a30c','#7741cf','#24824a','#17292d'];let bins=[],it=null,nb=0,busy=false,count=0;
   c.draw(`<rect x="146" y="-20" width="68" height="250" rx="20" fill="${c.k.d}"/><g id="bins"></g><g id="it"></g>`);const bg=c.el.querySelector('#bins'),ig=c.el.querySelector('#it');

@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Sixfold</string>
+    <string name="app_name" translatable="false">Sixfold</string>
     <string name="old_webview">Update Android System WebView in the Play Store, then reopen Sixfold.</string>
+    <string name="reminder_channel">Daily reminder</string>
+    <string name="reminder_title">Your six games are ready</string>
+    <string name="reminder_text">About ten minutes, whenever you like.</string>
+    <string name="reminder_streak">%1$d days in a row. Play one game to keep it going.</string>
+    <string name="widget_name">Today’s six</string>
+    <string name="widget_streak">Streak: %1$d</string>
+    <string name="widget_done">%1$d of 6 today</string>
+    <string name="widget_all_done">All six done</string>
+    <string name="copy_saved">Copy saved.</string>
+    <string name="copy_failed">That did not work. Try another folder or file.</string>
 </resources>

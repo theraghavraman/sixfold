@@ -7,21 +7,21 @@ const move=(e,x,y,x2='')=>e.setAttribute('transform',`translate(${x.toFixed(1)} 
 const btn=(x,y,w,h,f,lip,body)=>`<rect x="${x}" y="${y+5}" width="${w}" height="${h}" rx="16" fill="${lip}"/><g class="cap"><rect class="face" x="${x}" y="${y}" width="${w}" height="${h}" rx="16" fill="${f}"/>${body}</g>`;
 
 // ---- memory
-G.push({id:'spin',name:'Full Turn',skill:'memory',secs:0,rounds:10,target:3200,blurb:'Remember the lights, then find them after the board turns',
+G.push({id:'spin',name:'Full Turn',skill:'memory',secs:0,rounds:10,blurb:'Remember the lights, then find them after the board turns',
  how:['Some tiles light up for a moment.','They go dark and the whole board turns.','Tap the tiles that were lit, wherever they are now.'],
  run(c){c.base=100;c.auto=0;c.rounds(10,()=>{const L=c.lv,k=Math.min(10,3+Math.floor(L*.7)),n=k<4?3:k<7?4:5,s=236/n-6,on=new Set(shuffle(range(n*n)).slice(0,k)),turn=pick(L<2?[90,-90]:[90,-90,180,-180,270]);
    c.draw(T(180,36,'Remember the lights',20,'#fff',600)+`<g transform="translate(180 236)"><g class="bd"><rect x="-130" y="-130" width="260" height="260" rx="22" fill="${c.k.d}"/><circle cx="0" cy="-141" r="7" fill="#ffe27a"/>${range(n*n).map(i=>`<g class="cell"><rect class="face" x="${-118+(i%n)*(s+6)+3}" y="${-118+Math.floor(i/n)*(s+6)+3}" width="${s}" height="${s}" rx="${s*.18}" fill="#c9462f"/></g>`).join('')}</g></g>`);
    const bd=c.el.querySelector('.bd'),es=[...c.el.querySelectorAll('.cell')],tt=c.el.querySelector('text');let open=false,left=k,miss=0;c.ans={};const paint=(i,f)=>es[i].firstChild.setAttribute('fill',f);
-   c.after(300,()=>on.forEach(i=>paint(i,'#ffe27a')));const t0=1300+k*140;c.after(t0,()=>{on.forEach(i=>paint(i,'#c9462f'));tt.textContent='Watch it turn'});
-   c.after(t0+350,()=>{const s0=c.now(),D=450+Math.abs(turn)*4,off=c.frame(()=>{const p=Math.min(1,(c.now()-s0)/D),q=p<.5?2*p*p:1-2*(1-p)*(1-p);bd.setAttribute('transform',`rotate(${(turn*q).toFixed(1)})`);if(p===1){off();tt.textContent=`Tap the ${k} tiles that were lit`;open=true;c.ans={ok:()=>es[[...on].find(i=>!es[i].done)],no:()=>es.find((e,i)=>!on.has(i)&&!e.done)}}})});
+   c.after(300,()=>on.forEach(i=>paint(i,'#ffe27a')));const t0=1300+k*140;c.after(t0,()=>{on.forEach(i=>paint(i,'#c9462f'));tt.textContent=window.Lang.t('Watch it turn')});
+   c.after(t0+350,()=>{const s0=c.now(),D=450+Math.abs(turn)*4,off=c.frame(()=>{const p=Math.min(1,(c.now()-s0)/D),q=p<.5?2*p*p:1-2*(1-p)*(1-p);bd.setAttribute('transform',`rotate(${(turn*q).toFixed(1)})`);if(p===1){off();tt.textContent=window.Lang.t(`Tap the ${k} tiles that were lit`);open=true;c.ans={ok:()=>es[[...on].find(i=>!es[i].done)],no:()=>es.find((e,i)=>!on.has(i)&&!e.done)}}})});
    es.forEach((e,i)=>c.tap(e,()=>{if(!open||e.done)return;e.done=true;if(on.has(i)){paint(i,'#ffe27a');left--;Engine.Snd.tone(440+60*(k-left),.1,'triangle',.12);if(!left){open=false;c.ans={};if(miss)c.pop(180,70,'All found','ok');else{c.good(180,70,1.1+k*.25);c.lv=Math.min(12,c.lv+1)}c.after(700,c.next)}}
     else{miss++;paint(i,'#ffffff55');c.bad(180,70,'Not lit');if(miss===1)c.lv=Math.max(0,c.lv-1);if(miss>2){open=false;c.ans={};on.forEach(j=>paint(j,'#ffe27a'));c.after(1100,c.next)}}},'Tile '+(i+1)))})}});
 
 const CITY='Lisbon Tokyo Delhi Oslo Cairo Lima Paris Rome Seoul Dublin Vienna Prague Athens Nairobi Quito Mumbai Sydney Boston Havana Dakar Tunis Zurich Berlin Madrid Jaipur Patna Kyoto Hanoi Warsaw Riga'.split(' ');
-G.push({id:'depart',name:'Departures',skill:'memory',secs:0,rounds:5,target:4200,blurb:'Hold a list of cities in mind while you do something else',
+G.push({id:'depart',name:'Departures',skill:'memory',secs:0,rounds:5,blurb:'Hold a list of cities in mind while you do something else',
  how:['Learn the cities on the board.','The board clears and you check three quick sums.','Then pick out every city that was listed.'],
  run(c){c.base=60;c.auto=0;c.rounds(5,()=>{const L=c.lv,k=Math.min(8,3+Math.floor(L*.8)),all=shuffle(CITY).slice(0,k<5?8:12),on=all.slice(0,k);c.ans={};
-   c.draw(T(180,38,'Learn these cities',20,'#fff',600)+`<rect x="40" y="58" width="280" height="${24+k*42}" rx="20" fill="#17292d"/>${on.map((w,i)=>`<rect x="54" y="${70+i*42}" width="252" height="36" rx="8" fill="#26424a"/><text x="70" y="${95+i*42}" font-size="21" font-weight="600" fill="#ffe27a">${w}</text>${T(284,95+i*42,1+R(9),19,'#fff',600)}`).join('')}`);
+   c.draw(T(180,38,'Learn these cities',20,'#fff',600)+`<rect x="40" y="58" width="280" height="${24+k*42}" rx="20" fill="#17292d"/>${on.map((w,i)=>`<rect x="54" y="${70+i*42}" width="252" height="36" rx="8" fill="#26424a"/><text x="70" y="${95+i*42}" font-size="21" font-weight="600" fill="#ffe27a">${window.Lang.t(w)}</text>${T(284,95+i*42,1+R(9),19,'#fff',600)}`).join('')}`);
    c.after(1200+k*850,()=>sum(0));
    const sum=j=>{if(j>2)return ask();const a=2+R(9),b=2+R(9),ok=Math.random()<.5,s=a+b+(ok?0:pick([-2,-1,1,2]));c.draw(T(180,60,'Is this right?',20,'#fff',600)+`<g class="in"><rect x="50" y="130" width="260" height="110" rx="26" fill="${c.k.d}"/>${T(180,200,`${a} + ${b} = ${s}`,38)}</g>`);let open=true;const hit=v=>{if(!open)return;open=false;c.ans={};if(v===ok)Engine.Snd.good(1);else c.bad(180,100,'Not quite');c.after(180,()=>sum(j+1))};const b2=c.choices([{t:'No',v:0},{t:'Yes',v:1}],v=>hit(!!v));c.keys({arrowleft:()=>hit(false),arrowright:()=>hit(true)});c.ans={ok:()=>b2[ok?1:0],no:()=>b2[ok?0:1]}};
    const ask=()=>{const op=shuffle(all),n=op.length;let left=k,miss=0,open=true;c.keys({});c.draw(T(180,38,`Which ${k} were on the board?`,20,'#fff',600));
@@ -33,7 +33,7 @@ G.push({id:'depart',name:'Departures',skill:'memory',secs:0,rounds:5,target:4200
 const DV=[[0,-1],[1,0],[0,1],[-1,0]];
 const maze=n=>{const o=new Set(),k=(x,y)=>y*n+x,st=[[1,1]];o.add(k(1,1));while(st.length){const[x,y]=st[st.length-1],d=shuffle(DV).find(([a,b])=>{const p=x+2*a,q=y+2*b;return p>0&&q>0&&p<n-1&&q<n-1&&!o.has(k(p,q))});if(!d){st.pop();continue}o.add(k(x+d[0],y+d[1]));o.add(k(x+2*d[0],y+2*d[1]));st.push([x+2*d[0],y+2*d[1]])}return o};
 const walk=(o,n,a,b)=>{const f=new Map([[a,-1]]),q=[a];while(q.length){const u=q.shift();if(u===b)break;for(const[x,y]of DV){const v=u+x+y*n;if(o.has(v)&&!f.has(v)){f.set(v,u);q.push(v)}}}const r=[];for(let u=b;u!==-1&&u!==undefined;u=f.get(u))r.unshift(u);return r};
-G.push({id:'streets',name:'Back Streets',skill:'memory',secs:0,rounds:5,target:4000,blurb:'Study a map from above, then walk it from memory',
+G.push({id:'streets',name:'Back Streets',skill:'memory',secs:0,rounds:5,blurb:'Study a map from above, then walk it from memory',
  how:['Study the map: where you start and where the flag is.','The map goes and you are down in the streets.','Turn and walk with the arrows until you reach the flag.'],
  run(c){c.base=100;c.auto=0;c.rounds(5,()=>{const L=c.lv,n=Math.min(11,L<2?5:L<5?7:L<8?9:11),o=maze(n);let a,b,rt;const cells=[...o].filter(i=>(i%n)%2&&Math.floor(i/n)%2);do{a=pick(cells);b=pick(cells);rt=walk(o,n,a,b)}while(a===b||rt.length<Math.min(n,n===5?4:n));
    const s=320/n,dir0=DV.findIndex(([x,y])=>x+y*n===rt[1]-rt[0]);let px=a%n,py=Math.floor(a/n),dir=dir0,steps=0,busy=false,over=false;c.ans={};
@@ -55,7 +55,7 @@ G.push({id:'streets',name:'Back Streets',skill:'memory',secs:0,rounds:5,target:4
 const arrow=(r,bend)=>bend?`<path d="${r<0?'M12 12V2Q12 -7 3 -7H-9M-2 -14L-10 -7L-2 0':'M-12 12V2Q-12 -7 -3 -7H9M2 -14L10 -7L2 0'}" stroke="${INK}" stroke-width="5.500" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`:`<path d="M0 13V-11M-10 -2L0 -12L10 -2" stroke="${INK}" stroke-width="5.500" fill="none" stroke-linecap="round" stroke-linejoin="round" transform="rotate(${r})"/>`;
 
 // ---- focus
-G.push({id:'twoback',name:'Two Back',skill:'focus',secs:45,spark:true,target:8000,blurb:'Match each card with the one before last',
+G.push({id:'twoback',name:'Two Back',skill:'focus',secs:45,spark:true,blurb:'Match each card with the one before last',
  how:['Watch the cards come past.','Say yes when a card matches the one two cards ago.','The card in between is there to trip you up.'],
  run(c){c.base=70;const hist=[];let open=false,truth=false;c.draw('<g id="cd"></g>');const cd=c.el.querySelector('#cd');ttl(c,'Remember these two',44);const bt=c.choices([{t:'No',v:0},{t:'Yes',v:1}],a=>answer(!!a)),sy=()=>SH.slice(0,Math.min(8,4+Math.floor(c.lv/2)));
   const deal=()=>{const back=hist[hist.length-2],mid=hist[hist.length-1];const s=back&&Math.random()<.42?back:back&&mid!==back&&Math.random()<.35?mid:pick(sy().filter(q=>q!==back));truth=s===back;hist.push(s);
@@ -63,7 +63,7 @@ G.push({id:'twoback',name:'Two Back',skill:'focus',secs:45,spark:true,target:800
    if(!back){c.after(1000,()=>{if(hist.length>1)ttl(c,'Same as two cards ago?',44);deal()});return}open=true;c.ans={ok:()=>bt[truth?1:0],no:()=>bt[truth?0:1]}};
   const answer=a=>{if(!open)return;open=false;c.ans={};a===truth?c.good(180,80):c.bad(180,80);c.after(120,deal)};c.keys({arrowleft:()=>answer(false),arrowright:()=>answer(true)});deal()}});
 
-G.push({id:'tunnel',name:'Deep Tunnel',skill:'focus',secs:75,target:12000,blurb:'Symbols fly at you, and you look further and further back',
+G.push({id:'tunnel',name:'Deep Tunnel',skill:'focus',secs:75,blurb:'Symbols fly at you, and you look further and further back',
  how:['Symbols rush out of the tunnel one at a time.','Say yes when one matches the last. Ten in a row takes you deeper.','Deeper down you compare with two back, then three, then four.'],
  run(c){c.base=50;c.auto=0;let N=1,hist=[],open=false,truth=false,t0=0,bad=0,streak=0;const ring=[0,1,2,3,4,5];
   c.draw(`<g transform="translate(180 200)">${ring.map(()=>'<rect class="rg" x="-150" y="-150" width="300" height="300" rx="70" fill="none" stroke-width="16"/>').join('')}<g id="sy"></g></g><rect x="-400" y="352" width="1160" height="700" fill="${c.k.k}"/>`);const rg=[...c.el.querySelectorAll('.rg')],sy=c.el.querySelector('#sy');const bt=c.choices([{t:'No',v:0},{t:'Yes',v:1}],a=>answer(!!a));
@@ -73,7 +73,7 @@ G.push({id:'tunnel',name:'Deep Tunnel',skill:'focus',secs:75,target:12000,blurb:
   const depth=n=>{N=n;hist=[];streak=bad=0;c.pop(180,70,n===1?'One back':names[n][0].toUpperCase()+names[n].slice(1)+' back','ok');c.after(500,deal)};
   const answer=a=>{if(!open)return;open=false;c.ans={};if(a===truth){streak++;c.good(180,90,.7+N*.5);if(streak===10&&N<4)return depth(N+1)}else{bad++;streak=0;c.bad(180,90);if(bad===3&&N>1)return depth(N-1)}c.after(120,deal)};c.keys({arrowleft:()=>answer(false),arrowright:()=>answer(true)});deal()}});
 
-G.push({id:'exact',name:'Exact Copy',skill:'focus',secs:60,spark:true,target:5200,blurb:'Four lookalikes, and only one is true',
+G.push({id:'exact',name:'Exact Copy',skill:'focus',secs:60,spark:true,blurb:'Four lookalikes, and only one is true',
  how:['Look at the picture at the top.','Four copies sit below it. Three have one thing wrong.','Tap the one that is exactly the same.'],
  run(c){c.base=80;const CO=['#dc4429','#2c5fe3','#f3a30c','#24824a'];const deal=()=>{const L=c.lv,k=L<2?3:L<5?4:L<8?6:9,nx=k===4?2:3,sh=shuffle(SH).slice(0,4+Math.min(4,L>>1)),mk=()=>[pick(sh),pick(CO)],a=range(k).map(mk),key=v=>v.map(q=>q.join()).join('|'),seen=new Set([key(a)]),op=[a];
    while(op.length<4){const b=a.map(q=>[...q]),i=R(k),t=R(3);if(t===0)b[i][0]=pick(sh.filter(q=>q!==b[i][0]));else if(t===1)b[i][1]=pick(CO.filter(q=>q!==b[i][1]));else{const j=(i+1+R(k-1))%k;[b[i],b[j]]=[b[j],b[i]]}if(!seen.has(key(b))){seen.add(key(b));op.push(b)}}
@@ -82,16 +82,16 @@ G.push({id:'exact',name:'Exact Copy',skill:'focus',secs:60,spark:true,target:520
    const es=od.map((j,i)=>{const x=16+(i%2)*168,y=188+Math.floor(i/2)*124;return c.tap(c.add(btn(x,y,160,112,'#fff',c.k.d,at(x+80,y+56,pic(op[j],136,96)))),()=>{if(!open)return;const ok=j===0;if(ok){open=false;c.ans={};c.good(x+80,y+20,1+k*.09);c.after(170,deal)}else{es[i].style.opacity=.35;c.bad(x+80,y+20,'Look closer')}},'Copy '+(i+1))});
    c.ans={ok:()=>es[od.indexOf(0)],no:()=>es[od.indexOf(1)]}};deal()}});
 
-G.push({id:'tracker',name:'Keep Watch',skill:'focus',secs:0,rounds:8,target:5500,blurb:'Follow a few in a crowd that all look the same',
+G.push({id:'tracker',name:'Keep Watch',skill:'focus',secs:0,rounds:8,blurb:'Follow a few in a crowd that all look the same',
  how:['A few bubbles light up. Those are yours to follow.','They all go plain and drift about.','When they stop, tap the ones that were yours.'],
  run(c){c.base=80;c.auto=0;c.rounds(8,()=>{const L=c.lv,k=Math.min(5,2+Math.floor(L/2.5)),n=Math.min(13,k+4+Math.floor(L/2)),v=55+L*9,r=20,b=[];while(b.length<n){const x=30+R(300),y=84+R(310);if(b.every(q=>Math.hypot(q.x-x,q.y-y)>46)){const a=Math.random()*6.28;b.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v})}}
    c.draw(T(180,36,`Follow these ${k}`,20,'#fff',600)+`<rect x="6" y="56" width="348" height="372" rx="24" fill="${c.k.d}"/>`+b.map(()=>`<g class="bb"><circle r="30" fill="transparent"/><circle class="face" r="${r}" fill="#9ee9e4"/><path d="M-12 -7A14 14 0 0 1 -3 -14" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></g>`).join(''));
    const es=[...c.el.querySelectorAll('.bb')],tt=c.el.querySelector('text');let run=false,open=false,left=k,miss=0;c.ans={};const paint=(i,f)=>es[i].querySelector('.face').setAttribute('fill',f),put=()=>b.forEach((q,i)=>move(es[i],q.x,q.y));put();range(k).forEach(i=>paint(i,'#ffe27a'));
-   c.after(1500,()=>{range(k).forEach(i=>paint(i,'#9ee9e4'));tt.textContent='Keep your eyes on them';run=true;const off=c.frame(dt=>{const s=dt/1000;for(const q of b){q.x+=q.vx*s;q.y+=q.vy*s;if(q.x<28&&q.vx<0||q.x>332&&q.vx>0)q.vx*=-1;if(q.y<78&&q.vy<0||q.y>406&&q.vy>0)q.vy*=-1}for(let i=0;i<n;i++)for(let j=0;j<i;j++){const p=b[i],q=b[j],dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy);if(d<2*r+2&&d>0){const m=((q.vx-p.vx)*dx+(q.vy-p.vy)*dy)/d;if(m>0){const X=m*dx/d,Y=m*dy/d;p.vx+=X;p.vy+=Y;q.vx-=X;q.vy-=Y}}}put();if(!run)off()})});
-   c.after(1500+3600+L*220,()=>{run=false;open=true;tt.textContent=`Tap your ${k}`;c.ans={ok:()=>es.find((e,i)=>i<k&&!e.done),no:()=>es.find((e,i)=>i>=k&&!e.done)}});
+   c.after(1500,()=>{range(k).forEach(i=>paint(i,'#9ee9e4'));tt.textContent=window.Lang.t('Keep your eyes on them');run=true;const off=c.frame(dt=>{const s=dt/1000;for(const q of b){q.x+=q.vx*s;q.y+=q.vy*s;if(q.x<28&&q.vx<0||q.x>332&&q.vx>0)q.vx*=-1;if(q.y<78&&q.vy<0||q.y>406&&q.vy>0)q.vy*=-1}for(let i=0;i<n;i++)for(let j=0;j<i;j++){const p=b[i],q=b[j],dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy);if(d<2*r+2&&d>0){const m=((q.vx-p.vx)*dx+(q.vy-p.vy)*dy)/d;if(m>0){const X=m*dx/d,Y=m*dy/d;p.vx+=X;p.vy+=Y;q.vx-=X;q.vy-=Y}}}put();if(!run)off()})});
+   c.after(1500+3600+L*220,()=>{run=false;open=true;tt.textContent=window.Lang.t(`Tap your ${k}`);c.ans={ok:()=>es.find((e,i)=>i<k&&!e.done),no:()=>es.find((e,i)=>i>=k&&!e.done)}});
    es.forEach((e,i)=>c.tap(e,()=>{if(!open||e.done)return;e.done=true;if(i<k){paint(i,'#ffe27a');c.good(b[i].x,b[i].y,.7+k*.18);left--}else{miss++;paint(i,'#ff8e76');c.bad(b[i].x,b[i].y,'Not yours')}if(!left||miss>1){open=false;c.ans={};range(k).forEach(j=>paint(j,'#ffe27a'));c.lv=miss?Math.max(0,c.lv-1):Math.min(12,c.lv+1);c.after(900,c.next)}},'Bubble'))})}});
 
-G.push({id:'gate',name:'Trapdoor',skill:'focus',secs:60,spark:true,target:13000,blurb:'Tap your shape as it crosses the ring, and nothing else',
+G.push({id:'gate',name:'Trapdoor',skill:'focus',secs:60,spark:true,blurb:'Tap your shape as it crosses the ring, and nothing else',
  how:['Shapes slide along three tracks. One shape is yours to catch.','Tap its ring as it passes through.','Now and then the tracks turn on their side.'],
  run(c){c.base=70;let side=false,want,it=[],sp=0,cnt=0,wait=0,late=0;const P=318,pos=(l,p)=>side?[p*.86,118+l*106]:[74+l*106,p+34];
   c.draw('<g id="tr"></g><g id="it"></g><g id="rg"></g><g id="wn"></g>');const tr=c.el.querySelector('#tr'),ig=c.el.querySelector('#it'),rgE=c.el.querySelector('#rg'),wn=c.el.querySelector('#wn');
@@ -104,7 +104,7 @@ G.push({id:'gate',name:'Trapdoor',skill:'focus',secs:60,spark:true,target:13000,
    if(c.now()<wait)return;if(cnt>=14){if(!it.length){cnt=0;side=!side;setup()}return}sp-=dt;if(sp<=0){sp=Math.max(330,760-c.lv*34);cnt++;const free=[0,1,2].filter(l=>!it.some(o=>o.l===l&&o.p<70));if(free.length){const s=Math.random()<.45?want:pick(SH.filter(q=>q!==want));it.push({l:pick(free),p:-40,s,e:c.add(SHAPE[s](pick(['#fff','#ff8e76','#9ee9e4'])),ig)})}}});
   c.keys({1:()=>hit(0),2:()=>hit(1),3:()=>hit(2),arrowleft:()=>hit(0),arrowdown:()=>hit(1),arrowright:()=>hit(2)});c.ans={now:()=>range(3).find(l=>{const o=seen(l);return o&&o.s===want&&Math.abs(o.p-P)<22}),rings}}});
 
-G.push({id:'junk',name:'Junk Drawer',skill:'focus',secs:60,spark:true,target:14000,blurb:'Pick the things on your list out of the mess',
+G.push({id:'junk',name:'Junk Drawer',skill:'focus',secs:60,spark:true,blurb:'Pick the things on your list out of the mess',
  how:['Your list is along the bottom.','Find each thing in the drawer and tap it.','Clear the list and the drawer fills up again.'],
  run(c){c.base=65;const deal=()=>{const L=c.lv,k=Math.min(4,2+Math.floor(L/3)),n=Math.min(30,12+Math.round(L*1.7)),kinds=shuffle(OB),want=kinds.slice(0,k),rest=kinds.slice(k),nx=n>20?6:n>12?5:4,ny=Math.ceil(n/nx),sx=336/nx,sy=300/ny,list=shuffle([...want,...range(n-k).map(()=>pick(rest))]),spots=shuffle(range(nx*ny)).slice(0,n);let left=k;
    c.draw(`<rect x="6" y="14" width="348" height="318" rx="24" fill="#c98f50"/><rect x="16" y="24" width="328" height="298" rx="16" fill="#f6dcb6"/>`+list.map((o,i)=>{const p=spots[i],x=12+(p%nx+.5)*sx+(Math.random()-.5)*sx*.3,y=23+(Math.floor(p/nx)+.5)*sy+(Math.random()-.5)*sy*.22;return `<g class="o" data-x="${x}" data-y="${y}"><circle cx="${x}" cy="${y}" r="${Math.min(sx,sy)*.48}" fill="transparent"/>${at(x,y,OBJ[o],Math.min(1.35,Math.min(sx,sy)/44),R(4)*90+R(50)-25)}</g>`}).join('')+want.map((o,i)=>`<g class="w"><rect x="${180-k*41+i*82}" y="346" width="74" height="78" rx="18" fill="#fff"/>${at(180-k*41+i*82+37,385,OBJ[o],1.45)}</g>`).join(''));
@@ -113,7 +113,7 @@ G.push({id:'junk',name:'Junk Drawer',skill:'focus',secs:60,spark:true,target:140
 
 // ---- mental agility
 const hat='<path d="M-20 -13H20" stroke="#2c5fe3" stroke-width="6" stroke-linecap="round"/><path d="M-12 -14V-30Q0 -35 12 -30V-14Z" fill="#2c5fe3"/><path d="M-12 -20H12" stroke="#ffe27a" stroke-width="4"/>';
-G.push({id:'hats',name:'Hat Trick',skill:'agility',secs:45,spark:true,target:9000,blurb:'One question about the face, then suddenly another',
+G.push({id:'hats',name:'Hat Trick',skill:'agility',secs:45,spark:true,blurb:'One question about the face, then suddenly another',
  how:['Answer the question at the top about each face.','Is it smiling, or is it wearing a hat?','The question changes without warning, so keep reading it.'],
  run(c){c.base=55;let rule=0,left=4,open=false,truth=false;const sk=['#ffd05c','#ffb38a','#c98b5e','#9ed8c8'];c.draw('<g id="q"></g><g id="cd"></g>');const cd=c.el.querySelector('#cd'),q=c.el.querySelector('#q');const bt=c.choices([{t:'No',v:0},{t:'Yes',v:1}],a=>answer(!!a));
   const ask=()=>q.innerHTML=`<g class="in"><rect x="40" y="16" width="280" height="54" rx="27" fill="${rule?'#2c5fe3':'#cf2f76'}"/>${T(180,51,rule?'Wearing a hat?':'Smiling?',22,'#fff')}</g>`;ask();
@@ -121,7 +121,7 @@ G.push({id:'hats',name:'Hat Trick',skill:'agility',secs:45,spark:true,target:900
   const answer=a=>{if(!open)return;open=false;c.ans={};a===truth?c.good(180,96):c.bad(180,96);c.after(120,deal)};c.keys({arrowleft:()=>answer(false),arrowright:()=>answer(true)});deal()}});
 
 const FOUR='wind lamp gold ship tree bird frog milk rain star snow desk fish hand jump king lion moon nest open park road salt time wave yard zone bake calm drum echo farm glow harp iron kite'.split(' ').filter(w=>new Set(w).size===4);
-G.push({id:'holding',name:'Holding Pattern',skill:'agility',secs:90,target:7000,blurb:'Bring the airships in to spell the word',
+G.push({id:'holding',name:'Holding Pattern',skill:'agility',secs:90,blurb:'Bring the airships in to spell the word',
  how:['Drag from an airship to draw the path it should fly.','Bring them in to the landing pad in the order of the word.','Never let two of them touch.'],
  run(c){c.base=100;c.auto=4;const PX=180,PY=236;let word='',at0=0,ships=[],sel=null,safe=0;const CO=['#fff','#ffe6a8','#d9f0ff','#ffd9cf'];
   c.draw(`<rect x="-400" y="58" width="1160" height="1000" fill="#8ccf7e"/><path d="M-400 120Q60 90 140 170T330 150T760 120V58H-400Z" fill="#7cc06d"/><path d="M-400 440V360Q80 330 130 400T360 380T760 360V840H-400Z" fill="#7cc06d"/><circle cx="60" cy="330" r="16" fill="#5fa552"/><circle cx="82" cy="340" r="12" fill="#5fa552"/><circle cx="306" cy="110" r="15" fill="#5fa552"/><circle cx="${PX}" cy="${PY}" r="48" fill="#17292d"/><circle cx="${PX}" cy="${PY}" r="37" fill="none" stroke="#ffe27a" stroke-width="5" stroke-dasharray="12 9"/>${T(PX,PY+12,'H',34,'#ffe27a')}<g id="rt"></g><g id="sh"></g><g id="wd"></g>`);const rt=c.el.querySelector('#rt'),sg=c.el.querySelector('#sh'),wd=c.el.querySelector('#wd');
@@ -137,7 +137,7 @@ G.push({id:'holding',name:'Holding Pattern',skill:'agility',secs:90,target:7000,
 
 const lampO='<circle r="22" fill="#ffe27a" opacity=".25"/><circle r="13" fill="#ffe27a"/><circle cx="-4" cy="-4" r="4" fill="#fff"/><path d="M0 13V20" stroke="#cf8a00" stroke-width="4" stroke-linecap="round"/>',mineO=`<path d="${range(8).map(i=>{const a=i*Math.PI/4;return `M${(Math.cos(a)*11).toFixed(1)} ${(Math.sin(a)*11).toFixed(1)}L${(Math.cos(a)*20).toFixed(1)} ${(Math.sin(a)*20).toFixed(1)}`}).join('')}" stroke="#cf8a00" stroke-width="4" stroke-linecap="round"/><circle r="13" fill="#f7cf5a"/><circle cx="-4" cy="-4" r="4" fill="#fff"/>`;
 const subO='<path d="M-30 -4L-42 -13V13L-30 6Z" fill="#a32c16"/><rect x="-8" y="-25" width="17" height="14" rx="5" fill="#dc4429"/><path d="M4 -24V-33H12" stroke="#a32c16" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse rx="34" ry="17" fill="#dc4429"/><path d="M-32 6Q0 24 32 6Q14 17 0 17Q-18 17 -32 6Z" fill="#a32c16"/><circle cx="14" cy="-2" r="8" fill="#fff"/><circle cx="14" cy="-2" r="5.500" fill="#8fe3ff"/><circle cx="-6" cy="-2" r="5" fill="#fff"/>';
-G.push({id:'sub',name:'Deep Current',skill:'agility',secs:60,target:8000,blurb:'Steer through the deep while watching for a signal',
+G.push({id:'sub',name:'Deep Current',skill:'agility',secs:60,blurb:'Steer through the deep while watching for a signal',
  how:['Drag up and down, or use the arrow keys, to steer the submarine.','Gather round lamps. Keep off the ones with spikes.','Press the signal button only when the sign matches it.'],
  run(c){c.base=55;c.auto=5;let y=180,it=[],sp=0,held=null,k={},safe=0,sign=null,want=[pick(SH),pick(['#ff8e76','#8fe3ff'])],due=2200,used=true;const CO=['#ff8e76','#8fe3ff','#ffe27a'];
   c.draw(`<rect x="-400" y="-300" width="1160" height="640" fill="#0c4f7a"/><path d="M-400 -300H760V40Q540 70 360 44T0 50T-400 40Z" fill="#12659a"/><path d="M-400 340V300Q-60 270 40 306T200 290T330 308T760 290V340Z" fill="#083a5c"/><g id="it"></g><g id="sb">${subO}</g><rect x="-400" y="340" width="1160" height="700" fill="${c.k.k}"/><circle cx="318" cy="40" r="33" fill="#083a5c" stroke="#fff" stroke-width="4"/><g id="sg"></g>`);const ig=c.el.querySelector('#it'),sb=c.el.querySelector('#sb'),sg=c.el.querySelector('#sg');
@@ -152,7 +152,7 @@ G.push({id:'sub',name:'Deep Current',skill:'agility',secs:60,target:8000,blurb:'
   c.ans={state:()=>({y,it,due:!!sign&&!used&&sign.join()===want.join()}),steer:v=>y=v,bt}}});
 
 const bunny='<path d="M-9 -12C-16 -34 -4 -38 -3 -15ZM9 -12C16 -34 4 -38 3 -15Z" fill="#fff" stroke="#e7d8c9" stroke-width="2"/><circle cy="4" r="20" fill="#fff"/><circle cx="-7" cy="1" r="2.800" fill="#17292d"/><circle cx="7" cy="1" r="2.800" fill="#17292d"/><ellipse cy="7" rx="3.500" ry="2.500" fill="#ff7ab3"/><path d="M-5 12Q0 16 5 12" stroke="#17292d" stroke-width="2" fill="none" stroke-linecap="round"/>',fox='<path d="M-23 -23L-8 -12H8L23 -23L18 6L0 25L-18 6Z" fill="#d9531e" stroke="#d9531e" stroke-width="3" stroke-linejoin="round"/><path d="M-14 5L0 25L14 5L0 13Z" fill="#fff"/><path d="M-13 -4L-3 0M13 -4L3 0" stroke="#17292d" stroke-width="4" stroke-linecap="round"/><circle cy="20" r="3.500" fill="#17292d"/>';
-G.push({id:'burrow',name:'Burrow Watch',skill:'agility',secs:45,spark:true,target:19000,blurb:'Pet the rabbits, chase off the foxes',
+G.push({id:'burrow',name:'Burrow Watch',skill:'agility',secs:45,spark:true,blurb:'Pet the rabbits, chase off the foxes',
  how:['Foxes steal your points until you tap them away.','Press and hold a rabbit for a moment to pet it for points.','Foxes first: every second they stay costs you.'],
  run(c){c.base=70;const h=range(9).map(i=>({x:66+(i%3)*114,y:84+Math.floor(i/3)*134}));let sp=300,hold=null;c.draw(`<rect x="-400" y="-300" width="1160" height="1240" fill="#8ccf7e"/>`+h.map(o=>`<g class="hole"><circle cx="${o.x}" cy="${o.y}" r="56" fill="transparent"/><ellipse cx="${o.x}" cy="${o.y+30}" rx="46" ry="19" fill="#5fa552"/><ellipse cx="${o.x}" cy="${o.y+27}" rx="37" ry="13" fill="#5a3a22"/><g class="wh"></g></g>`).join(''));
   const es=[...c.el.querySelectorAll('.hole')];es.forEach((e,i)=>{h[i].e=e.querySelector('.wh');c.tap(e,()=>{const o=h[i];if(o.k==='fox'){c.good(o.x,o.y-20,1.1);clear(o)}else if(o.k==='bun')hold=o},'Burrow '+(i+1))});c.drag((e,t)=>{if(t==='pointerup'||t==='pointercancel')hold=null});
@@ -162,7 +162,7 @@ G.push({id:'burrow',name:'Burrow Watch',skill:'agility',secs:45,spark:true,targe
      if(o.t>o.life){if(o.k==='fox')c.bad(o.x,o.y-20,'Got away');clear(o)}}});
   c.ans={next:()=>{const i=h.findIndex(o=>o.k==='fox');return i>=0?es[i]:es[h.findIndex(o=>o.k==='bun')]},isBun:e=>h[es.indexOf(e)].k==='bun',svg:c.svg}}});
 
-G.push({id:'pulse',name:'Right Moment',skill:'agility',secs:45,spark:true,target:15000,blurb:'Tap each orb exactly as its ring closes',
+G.push({id:'pulse',name:'Right Moment',skill:'agility',secs:45,spark:true,blurb:'Tap each orb exactly as its ring closes',
  how:['A ring shrinks around each orb.','Tap the orb just as the ring touches it.','Leave the red orbs alone, however tempting.'],
  run(c){c.base=75;let it=[],sp=200;c.draw(`<circle cx="180" cy="220" r="190" fill="#ffc64d"/><g id="ob"></g>`);const g=c.el.querySelector('#ob'),R0=70,R1=25;
   const end=o=>{o.dead=true;o.e.classList.add('popd');const e=o.e;c.after(220,()=>e.remove());it.splice(it.indexOf(o),1)};

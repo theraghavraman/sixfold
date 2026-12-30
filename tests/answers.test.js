@@ -3,7 +3,7 @@ const {boot,sleep,press}=require('./h'),assert=require('assert');
 const val=t=>{const m=t.match(/^(\d+)([+−×÷])(\d+)$/);if(!m)return+t.replace('−','-');const a=+m[1],b=+m[3];return{'+':a+b,'−':a-b,'×':a*b,'÷':a/b}[m[2]]};
 const INKS={'#d3341f':'red','#2456dd':'blue','#1b7a43':'green','#7741cf':'purple','#17292d':'black'};
 (async()=>{const {w,errs}=boot(),L=w.Engine.lang,D=w.Art,n={};const label=e=>e.getAttribute('aria-label');
- const both=(p,q)=>p.some(a=>q.some(b=>L.NEAR.some(k=>k.includes(a)&&k.includes(b))));
+ const both=(p,q)=>L.clash('same',p,q);
  const read={
   bigger:(c,ok)=>{const v=[...c.el.querySelectorAll('.tap')].map(label).map(val);assert(v.every(Number.isInteger),'not whole numbers '+v);assert.equal(v.filter(x=>x===Math.max(...v)).length,1,'a tie in '+v);assert.equal(val(label(ok)),Math.max(...v))},
   rising:(c,ok)=>{const v=[...c.el.querySelectorAll('.tap')].filter(e=>!e.done).map(label).map(val);assert.equal(val(label(ok)),Math.min(...v));assert.equal(new Set(v).size,v.length,'two bubbles are equal')},
