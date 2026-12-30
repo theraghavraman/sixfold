@@ -5,9 +5,6 @@ const SKIN=['#ffd05c','#ffb38a','#c98b5e','#9ed8c8'],MOOD=['smile','sad','cross'
 // break a sentence into lines of at most n letters, and draw them centred on x, y
 const wrap=(t,n)=>{const o=[''];for(const w of t.split(' ')){const l=o.length-1;if(o[l]&&(o[l]+' '+w).length>n)o.push(w);else o[l]+=(o[l]?' ':'')+w}return o};
 const lines=(x,y,t,n,z,f,w=600)=>{const l=wrap(t,n);return l.map((s,i)=>T(x,y+z*.36+(i-(l.length-1)/2)*z*1.25,s,z,f,w)).join('')};
-// keys that act for as long as they are held: {arrowleft:'l'} gives an object with l true or false
-const hold=(c,map)=>{const k={},h=e=>{const q=map[e.key.toLowerCase()];if(q)k[q]=e.type==='keydown'};document.addEventListener('keydown',h);document.addEventListener('keyup',h);
- c.off=()=>{document.removeEventListener('keydown',h);document.removeEventListener('keyup',h)};c.keys(Object.fromEntries(Object.keys(map).map(a=>[a,()=>{}])));return k};
 const LR={arrowleft:'l',arrowright:'r',a:'l',d:'r'},ALL={...LR,arrowup:'u',arrowdown:'d',w:'u',s:'d'};
 // drag from anywhere: on(dx, dy, where the finger first went down)
 const pull=(c,on)=>{let p0=null,from=null;c.drag((e,t)=>{const p=c.pt(e);if(t==='pointerdown'){p0=from=p;e.preventDefault()}else if(t==='pointermove'&&p0){on(p.x-p0.x,p.y-p0.y,from);p0=p}else if(t!=='pointermove')p0=null})};
@@ -23,7 +20,7 @@ G.push({id:'mood',name:'Face Value',skill:'emotion',secs:45,spark:true,blurb:'Do
   // a wide open mouth could pass for delight, so that pair is never asked
   const deal=()=>{const L=c.lv,ms=MOOD.slice(0,L<1?2:L<3?3:4),m=pick(ms);truth=Math.random()<.5;const q=truth?m:pick(ms.filter(k=>k!==m&&!(m==='wow'&&k==='smile'))),w=pick(FEEL[q].slice(0,3+Math.floor(L/2)).filter(x=>x!==was));was=w;
    cd.innerHTML=`<g class="in"><rect x="60" y="62" width="240" height="58" rx="29" fill="#ffe27a"/>${T(180,100,w,w.length>10?25:28,INK)}<rect x="90" y="140" width="180" height="186" rx="30" fill="${c.k.d}"/><rect x="90" y="134" width="180" height="186" rx="30" fill="#fff"/>${at(180,227,face(m,pick(SKIN)),3.5)}</g>`;open=true;c.ans={ok:()=>bt[truth?1:0],no:()=>bt[truth?0:1]}};
-  const answer=a=>{if(!open)return;open=false;c.ans={};a===truth?c.good(180,350):c.bad(180,350);c.after(120,deal)};
+  const answer=a=>{if(!open)return;open=false;c.ans={};a===truth?c.good(180,350):c.bad(180,350);c.deal(a===truth,deal)};
   c.keys({arrowleft:()=>answer(false),arrowright:()=>answer(true)});deal()}});
 
 // what happened, a thought that helps, a thought that hurts
@@ -128,7 +125,7 @@ G.push({id:'lining',name:'Silver Lining',skill:'emotion',secs:60,blurb:'Somethin
  run(c){c.base=85;c.auto=3;let left=0,full=1,open=false,todo=[],es=[],k=0;c.draw(`<rect x="28" y="148" width="304" height="10" rx="5" fill="${c.k.d}"/><rect id="tm" x="28" y="148" width="304" height="10" rx="5" fill="#ffe27a"/><g id="cd"></g>`);const tm=c.el.querySelector('#tm'),cd=c.el.querySelector('#cd');ttl(c,'Which thought helps?');
   const deal=()=>{if(!todo.length)todo=shuffle(LIN);const[s,a,b]=todo.pop();k=R(2);const op=k?[b,a]:[a,b];cd.innerHTML=`<g class="in"><rect x="28" y="54" width="304" height="80" rx="24" fill="${c.k.d}"/>${lines(180,94,s,22,22,'#ffe27a',700)}</g>`;
    es=op.map((t,i)=>{const e=c.add(btn(28,174+i*96,304,80,'#fff',c.k.d,lines(180,214+i*96,t,25,19,INK)),cd);c.tap(e,()=>done(i),t);return e});full=left=Math.max(3400,7000-c.lv*330);open=true;c.ans={ok:()=>es[k],no:()=>es[1-k]}};
-  const done=i=>{if(!open)return;open=false;c.ans={};es[k].querySelector('.face').setAttribute('fill','#ffe27a');i===k?c.good(180,392,.7+.6*left/full):c.bad(180,392,i<0?'Too slow':'That one hurts');c.after(i===k?220:900,deal)};
+  const done=i=>{if(!open)return;open=false;c.ans={};es[k].querySelector('.face').setAttribute('fill','#ffe27a');i===k?c.good(180,392,.7+.6*left/full):c.bad(180,392,i<0?'Too slow':'That one hurts');c.after(i===k?220:1500,deal)};
   c.frame(dt=>{if(!open)return;left-=dt;tm.setAttribute('width',Math.max(0,304*left/full).toFixed(1));if(left<=0)done(-1)});
   c.keys({1:()=>done(0),2:()=>done(1),arrowup:()=>done(0),arrowdown:()=>done(1)});deal()}});
 
@@ -188,7 +185,7 @@ G.push({id:'boat',name:'Narrow Boat',skill:'coordination',secs:45,blurb:'Hold yo
   const row=d=>{const q=clamp((d-120)/320,0,1);w+=clamp(Math.max(90,156-c.lv*6)-w,-1.2,1.2);return{d,c:180+q*(66*Math.sin(d/165+a)+30*Math.sin(d/71+b)),w}};
   const here=d=>{const i=clamp((d-rows[0].d)/ST,0,rows.length-1.001),j=Math.floor(i),f=i-j,p=rows[j],q=rows[j+1];return{c:p.c+(q.c-p.c)*f,w:p.w+(q.w-p.w)*f}};
   for(let d=-440;d<=660;d+=ST)rows.push(row(d));
-  const k=hold(c,LR),drop=o=>{o.e.remove();it.splice(it.indexOf(o),1)};pull(c,dx=>{x+=dx*1.15;lean+=dx});
+  const k=c.hold(LR),drop=o=>{o.e.remove();it.splice(it.indexOf(o),1)};pull(c,dx=>{x+=dx*1.15;lean+=dx});
   c.frame(dt=>{const t=dt/1000;s+=(118+c.lv*10)*t;const v=230*t;if(k.l){x-=v;lean-=v}if(k.r){x+=v;lean+=v}lean*=Math.max(0,1-dt/120);
    while(rows[rows.length-1].d<s+660)rows.push(row(rows[rows.length-1].d+ST));while(rows[1].d<s-440)rows.shift();
    const y=r=>(Y-(r.d-s)).toFixed(1);wt.setAttribute('d','M'+rows.map(r=>`${(r.c-r.w/2).toFixed(1)} ${y(r)}`).join('L')+'L'+[...rows].reverse().map(r=>`${(r.c+r.w/2).toFixed(1)} ${y(r)}`).join('L')+'Z');
@@ -205,7 +202,7 @@ G.push({id:'basket',name:'Full Basket',skill:'coordination',secs:45,blurb:'Catch
  run(c){c.base=60;c.auto=5;const Y=372;let x=180,it=[],sp=300,lastX=180,safe=0;
   c.draw(`<rect x="-400" y="-300" width="1160" height="1240" fill="#bfe9f2"/><path d="M-400 398Q180 376 760 398V940H-400Z" fill="${grass}"/><path d="M-400 412Q180 392 760 412V940H-400Z" fill="${c.k.k}"/><path d="M-400 -300H760V30Q700 66 640 34Q590 72 520 40Q460 74 400 38Q350 70 300 40Q250 74 196 42Q140 74 92 40Q40 70 -10 36Q-70 72 -130 38Q-200 70 -260 36Q-330 68 -400 30Z" fill="#2f8f4e"/><path d="M-400 -300H760V8Q700 42 640 12Q590 48 520 16Q460 48 400 14Q350 46 300 16Q250 48 196 18Q140 48 92 16Q40 46 -10 12Q-70 46 -130 14Q-200 46 -260 12Q-330 42 -400 8Z" fill="${c.k.k}"/><g id="it"></g><g id="bk"></g>`);const ig=c.el.querySelector('#it'),bk=c.el.querySelector('#bk');
   const wide=()=>Math.max(62,86-c.lv*2);let bw=0;const basket=w=>{if(w===bw)return;bw=w;const h=w/2;bk.innerHTML=`<path d="M${-h+8} -6Q0 -58 ${h-8} -6" stroke="#8a5a2c" stroke-width="6" fill="none"/><path d="M${-h} -8H${h}L${h-11} 30H${-h+11}Z" fill="#c98f50"/><path d="M${-h+7} 8H${h-7}M${-h+10} 20H${h-10}" stroke="#a06a3c" stroke-width="4"/><rect x="${-h-4}" y="-14" width="${w+8}" height="13" rx="6.500" fill="#e0ab6c"/>`};
-  const k=hold(c,LR);pull(c,dx=>x+=dx*1.2);const drop=o=>{o.e.remove();it.splice(it.indexOf(o),1)};
+  const k=c.hold(LR);pull(c,dx=>x+=dx*1.2);const drop=o=>{o.e.remove();it.splice(it.indexOf(o),1)};
   c.frame(dt=>{const s=dt/1000,v=(300+c.lv*8)*s;if(k.l)x-=v;if(k.r)x+=v;basket(wide());x=clamp(x,bw/2,360-bw/2);move(bk,x,Y);
    sp-=dt;if(sp<=0){sp=Math.max(430,1000-c.lv*52);const g=Math.random()<.7,nx=clamp(lastX+(R(2)?1:-1)*(40+R(120)),30,330),px=g?(nx===lastX?180:nx):30+R(300);if(g)lastX=px;it.push({x0:px,x:px,y:34,g,f:Math.random()*6,sway:g?Math.max(0,c.lv-5)*4:26,v:g?130+c.lv*13+R(20):120+c.lv*11,e:c.add(g?OBJ.apple:bee,ig)})}
    for(const o of[...it]){o.y+=o.v*s;o.x=o.x0+Math.sin(c.now()/420+o.f)*o.sway;move(o.e,o.x,o.y,' scale(1.1)');
@@ -219,7 +216,7 @@ G.push({id:'balance',name:'Balancing Act',skill:'coordination',secs:60,blurb:'Ti
   c.draw(`<circle cx="180" cy="250" r="176" fill="#fff" opacity=".06"/><path d="M-400 440V404H760V840H-400Z" fill="${c.k.d}"/><path d="M180 ${CY+4}L228 408H132Z" fill="#ffe27a"/><path d="M180 ${CY+4}L228 408H180Z" fill="#cf8a00" opacity=".35"/><g id="pl"><rect x="${-L-8}" y="-9" width="${L*2+16}" height="20" rx="10" fill="#a06a3c"/><rect x="${-L-8}" y="-11" width="${L*2+16}" height="16" rx="8" fill="#e6b377"/><g id="gl"></g><g id="ba"><circle r="19" fill="#dc4429"/><path d="M0 -19A19 19 0 0 1 0 19Q9 0 0 -19Z" fill="#a32c16"/><circle cx="-7" cy="-8" r="4.500" fill="#fff" opacity=".85"/></g></g><circle cx="180" cy="${CY+2}" r="8" fill="${INK}"/>`);const pl=c.el.querySelector('#pl'),gl=c.el.querySelector('#gl'),ba=c.el.querySelector('#ba');
   const half=()=>Math.max(20,30-c.lv),need=()=>320+c.lv*22;
   const mark=()=>{let g;do g=(R(2)?1:-1)*R(Math.min(122,70+c.lv*8));while(Math.abs(g-u)<58);goal=g;held=0;const h=half();gl.innerHTML=`<rect x="${g-h}" y="-11" width="${h*2}" height="16" rx="6" fill="#ffc021"/><path d="M${g} -96l5 11l12 1l-9 9l3 12l-11 -6.500l-11 6.500l3 -12l-9 -9l12 -1Z" fill="#ffe27a" stroke="#ffe27a" stroke-width="3" stroke-linejoin="round"/><circle id="rg" cx="${g}" cy="-79" r="27" fill="none" stroke="#fff" stroke-width="6" pathLength="1" stroke-dasharray="0 1" transform="rotate(-90 ${g} -79)"/>`};mark();
-  const k=hold(c,LR);c.drag((e,t)=>{if(t==='pointerdown'){down=true;e.preventDefault()}else if(t!=='pointermove'){down=false;want=0}if(down)want=clamp((c.pt(e).x-CX)/150,-1,1)});
+  const k=c.hold(LR);c.drag((e,t)=>{if(t==='pointerdown'){down=true;e.preventDefault()}else if(t!=='pointermove'){down=false;want=0}if(down)want=clamp((c.pt(e).x-CX)/150,-1,1)},true);
   c.frame(dt=>{const s=dt/1000,w=down?want:k.l?-.62:k.r?.62:c.ans.bot||0;tilt+=(w*.34-tilt)*Math.min(1,dt/85);
    if(off){off-=dt;py+=520*s;u+=v*s;ba.style.opacity=Math.max(0,off/700).toFixed(2);if(off<=0){off=0;u=v=py=0;ba.style.opacity=1;held=0}}
    else{v+=(430+c.lv*24)*Math.sin(tilt)*s;v*=1-.45*s;u+=v*s;if(Math.abs(u)>L+4){off=700;c.bad(CX+Math.sign(u)*110,CY-90,'Rolled off')}
@@ -243,7 +240,7 @@ G.push({id:'tower',name:'Tall Tower',skill:'coordination',secs:60,blurb:'Drop ea
   c.frame(dt=>{const s=dt/1000;if(cur){cur.x+=dir*(135+c.lv*17)*s;const m=Math.max(20,cur.w/2-20);if(cur.x>360-m&&dir>0||cur.x<m&&dir<0)dir*=-1;move(cur.e,cur.x,yOf(n))}
    cam+=(Math.max(0,(n-6)*H)-cam)*Math.min(1,dt/140);move(tw,0,cam);
    for(const o of[...bits]){o.v+=1100*s;o.y+=o.v*s;o.x+=o.s*60*s;o.r+=o.s*170*s;move(o.e,o.x,o.y,` rotate(${o.r.toFixed(0)})`);if(o.y+cam>620){o.e.remove();bits.splice(bits.indexOf(o),1)}}});
-  c.drag((e,t)=>{if(t==='pointerdown'){e.preventDefault();drop()}});c.keys({' ':drop,enter:drop,arrowdown:drop});c.ans={gap:()=>cur&&c.now()>=lock?cur.x-st[st.length-1].x:null,width:()=>st[st.length-1].w,drop}}});
+  c.drag((e,t)=>{if(t==='pointerdown'){e.preventDefault();drop();return false}});c.keys({' ':drop,enter:drop,arrowdown:drop});c.ans={gap:()=>cur&&c.now()>=lock?cur.x-st[st.length-1].x:null,width:()=>st[st.length-1].w,drop}}});
 
 const kite=(a,b)=>`<path d="M0 26q10 10 0 20t2 20" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M-6 42l12 5M-4 57l12 4" stroke="${b}" stroke-width="5" stroke-linecap="round"/><path d="M0 -30L21 -4L0 28L-21 -4Z" fill="${a}" stroke="${a}" stroke-width="3" stroke-linejoin="round"/><path d="M0 -30L21 -4H0ZM0 28L-21 -4H0Z" fill="${b}"/>`;
 const storm='<path d="M-5 14L-12 28H-3L-8 42L12 22H3L9 14Z" fill="#ffe27a"/><path d="M-22 16Q-36 14 -31 0Q-28 -11 -15 -10Q-9 -25 5 -20Q15 -27 23 -13Q36 -12 33 2Q32 16 19 16Z" fill="#3c4f63"/>';
@@ -251,7 +248,7 @@ G.push({id:'kites',name:'Twin Kites',skill:'coordination',secs:45,blurb:'One han
  how:['Drag either kite and the other mirrors it. Arrow keys work too.','Gather the stars on both sides.','Steer both kites clear of the storm clouds.'],
  run(c){c.base=65;c.auto=4;let x=90,y=330,it=[],sp=200,safe=0,last=0;
   c.draw(`<rect x="-400" y="-300" width="1160" height="1240" fill="#4aa9dc"/><g fill="#fff" opacity=".2"><ellipse cx="60" cy="120" rx="54" ry="18"/><ellipse cx="86" cy="106" rx="34" ry="18"/><ellipse cx="300" cy="200" rx="54" ry="18"/><ellipse cx="276" cy="186" rx="34" ry="18"/></g><path d="M-400 440V420Q0 398 180 418T760 412V940H-400Z" fill="${c.k.k}"/><path d="M180 -300V410" stroke="#fff" stroke-width="4" stroke-dasharray="1 14" stroke-linecap="round" opacity=".7"/><g id="it"></g><g id="ka">${kite('#ff7257','#ffe27a')}</g><g id="kb">${kite('#ff7ab3','#ffe27a')}</g>`);const ig=c.el.querySelector('#it'),ka=c.el.querySelector('#ka'),kb=c.el.querySelector('#kb');
-  const k=hold(c,ALL),drop=o=>{o.e.remove();it.splice(it.indexOf(o),1)};pull(c,(dx,dy,from)=>{x+=(from.x>180?-dx:dx)*1.15;y+=dy*1.15});
+  const k=c.hold(ALL),drop=o=>{o.e.remove();it.splice(it.indexOf(o),1)};pull(c,(dx,dy,from)=>{x+=(from.x>180?-dx:dx)*1.15;y+=dy*1.15});
   const rain=(px,py,g)=>{if(!it.some(o=>Math.abs(o.y-py)<92&&Math.abs(o.x-px)<56))it.push({x:px,y:py,g,v:112+c.lv*11+R(26),e:c.add(g?`<g class="float">${OBJ.star}</g>`:storm,ig)})};
   rain(40+R(100),110,true);rain(220+R(100),10,true);rain(40+R(100),-100,false);
   c.frame(dt=>{const s=dt/1000,v=230*s;if(k.l)x-=v;if(k.r)x+=v;if(k.u)y-=v;if(k.d)y+=v;x=clamp(x,24,156);y=clamp(y,90,390);const t=Math.sin(c.now()/500)*5;move(ka,x,y,` rotate(${t.toFixed(1)})`);move(kb,360-x,y,` rotate(${(-t).toFixed(1)})`);
@@ -281,6 +278,6 @@ G.push({id:'trace',name:'Steady Trace',skill:'coordination',secs:60,blurb:'Follo
   // a fast finger skips ahead between events, so walk the gap in small steps
   const go=(x,y)=>{const[a,b]=at0||[x,y],n=Math.max(1,Math.ceil(Math.hypot(x-a,y-b)/8));for(let q=1;q<=n;q++)step(a+(x-a)*q/n,b+(y-b)*q/n);at0=c.now()<lock?null:[x,y]};
   c.drag((e,t)=>{const q=c.pt(e);if(t==='pointerdown'){down=true;at0=null;e.preventDefault();go(q.x,q.y)}else if(t==='pointermove'&&down)go(q.x,q.y);else if(t!=='pointermove'){down=false;on=false;at0=null}});
-  const k=hold(c,ALL);c.frame(dt=>{const s=150*dt/1000,a=(k.r?1:0)-(k.l?1:0),b=(k.d?1:0)-(k.u?1:0);if((a||b)&&!down){if(!on)[kx,ky]=p[i];const z=a&&b?.707:1;kx+=a*s*z;ky+=b*s*z;step(kx,ky)}});
+  const k=c.hold(ALL);c.frame(dt=>{const s=150*dt/1000,a=(k.r?1:0)-(k.l?1:0),b=(k.d?1:0)-(k.u?1:0);if((a||b)&&!down){if(!on)[kx,ky]=p[i];const z=a&&b?.707:1;kx+=a*s*z;ky+=b*s*z;step(kx,ky)}});
   c.ans={ahead:n=>p[Math.min(p.length-1,i+n)],go,tol:()=>tol,ready:()=>c.now()>=lock};deal()}});
 }

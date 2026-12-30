@@ -10,6 +10,8 @@ Open `Sixfold.html` in a browser. Everything is in that one file, so there is no
 
 It needs no internet, and it never contacts any other site: the typeface is inside the file too.
 
+The browser's Back button and the Escape key go back a screen, and pause a game before leaving it. You can choose a light or dark look under You.
+
 ## Android app
 
 Download `sixfold-<version>.apk` from this repo's Releases page and open it on a phone with Android 8 or later. Android asks once for permission to install apps from outside the Play Store.
@@ -72,7 +74,7 @@ The Android app is in `android/`. It shows `Sixfold.html` and adds the Back butt
 
 ### Add a game
 
-1. Add a `G.push({id, name, skill, secs, how, run})` block to a games file. `run(c)` draws on a board 360 wide and 440 tall. Call `c.good()` for a right answer and `c.bad()` for a miss.
+1. Add a `G.push({id, name, skill, secs, how, run})` block to a games file. `run(c)` draws on a board 360 wide and 440 tall. Call `c.good()` for a right answer and `c.bad()` for a miss, then `c.deal(right, next)` for the next question: it waits longer after a miss, so guessing at speed does not pay. Use `c.drag` for one finger, `c.hold` for keys held down, and `c.listen` for anything else on the page, which stops when the game does.
 2. Add a picture with the same `id` to `scenes.js`.
 3. Teach the bot to play it in `tests/bot.js`.
 4. Add its Hindi name and three lines to `GAME` in `lang.js`.
@@ -93,6 +95,8 @@ Add pairs to `source/pairs.js`, run `npm run pairs`, then `npm test`. WordNet ch
 | save | Restarts, damaged saves, full storage, updating from 1.1.0, clearing everything, and no outside addresses |
 | flow | First visit, the daily workout, extra modes, ranks, saving, two devices, reset and damaged data |
 | drag | Real finger movements in the games you drag, steer or tap to time |
+| hands | Two thumbs at once, keys held down, mashing one answer, lifting a finger while paused, and score bubbles at the edge |
+| screens | Finding a game, light and dark, the browser's Back button, focus, pasted friend codes, and going back to skipped games |
 | words | The spelling games always deal letters that make plenty of words |
 | scenes | Every game has a picture, a unique name and three how-to lines, and every skill has at least eight games |
 | edge | A new day, leaving during the countdown, damaged or blocked saving, a very long history, and every game turning up in the daily workout |
